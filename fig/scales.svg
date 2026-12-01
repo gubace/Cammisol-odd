@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="297mm"
+   height="210mm"
+   viewBox="0 0 297 210"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"
+   sodipodi:docname="scales.svg"
+   inkscape:export-filename="scales.pdf"
+   inkscape:export-xdpi="430.348"
+   inkscape:export-ydpi="430.348"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#505050"
+     bordercolor="#ffffff"
+     borderopacity="1"
+     inkscape:showpageshadow="0"
+     inkscape:pageopacity="0"
+     inkscape:pagecheckerboard="1"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="1.0978559"
+     inkscape:cx="535.134"
+     inkscape:cy="427.65177"
+     inkscape:window-width="1920"
+     inkscape:window-height="1011"
+     inkscape:window-x="0"
+     inkscape:window-y="32"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1">
+    <rect
+       x="429.5806"
+       y="14.494776"
+       width="105.60207"
+       height="47.312931"
+       id="rect15" />
+    <rect
+       x="447.46323"
+       y="100.51839"
+       width="101.40831"
+       height="51.359726"
+       id="rect14" />
+    <rect
+       x="442.61554"
+       y="192.36385"
+       width="91.312416"
+       height="68.167686"
+       id="rect13" />
+    <rect
+       x="609.11499"
+       y="205.98859"
+       width="170.49403"
+       height="64.476265"
+       id="rect12" />
+    <rect
+       x="469.51401"
+       y="298.15601"
+       width="79.357521"
+       height="42.315929"
+       id="rect11" />
+    <rect
+       x="464.66653"
+       y="386.82367"
+       width="69.261421"
+       height="41.175766"
+       id="rect10" />
+    <rect
+       x="474.16727"
+       y="490.79977"
+       width="74.704262"
+       height="38.827477"
+       id="rect9" />
+    <rect
+       x="461.82153"
+       y="591.01105"
+       width="56.426472"
+       height="30.54265"
+       id="rect8" />
+    <rect
+       x="607.29108"
+       y="117.44417"
+       width="210.38057"
+       height="66.529472"
+       id="rect7" />
+    <rect
+       x="618.3092"
+       y="210.17821"
+       width="137.97375"
+       height="62.015606"
+       id="rect6" />
+    <rect
+       x="616.53259"
+       y="285.03552"
+       width="182.59689"
+       height="40.76347"
+       id="rect5" />
+    <rect
+       x="605.53979"
+       y="392.08182"
+       width="269.00547"
+       height="61.761161"
+       id="rect4" />
+    <rect
+       x="606.24164"
+       y="495.86823"
+       width="197.01508"
+       height="41.773136"
+       id="rect3" />
+    <rect
+       x="594.37158"
+       y="641.17242"
+       width="179.77739"
+       height="74.602524"
+       id="rect2" />
+    <rect
+       x="624.89795"
+       y="612.56592"
+       width="175.95145"
+       height="45.168045"
+       id="rect1" />
+    <marker
+       style="overflow:visible"
+       id="Triangle"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Triangle arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         transform="scale(0.5)"
+         style="fill:context-stroke;fill-rule:evenodd;stroke:context-stroke;stroke-width:1pt"
+         d="M 5.77,0 -2.88,5 V -5 Z"
+         id="path135" />
+    </marker>
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <g
+       id="g1"
+       transform="translate(-14.797164,50.224019)">
+      <g
+         id="g2"
+         transform="rotate(90,158.56188,152.57187)">
+        <path
+           style="fill:none;stroke:#000000;stroke-width:1.065;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1;marker-end:url(#Triangle)"
+           d="M 80.438202,233.59518 V 67.186713"
+           id="path1"
+           sodipodi:nodetypes="cc" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,220.4414 h 6.55548"
+           id="path7" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,194.75224 h 6.55548"
+           id="path7-0" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,170.76301 h 6.55548"
+           id="path7-0-8" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,143.52566 h 6.55548"
+           id="path7-0-8-1" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,118.12374 h 6.55548"
+           id="path7-0-8-1-4" />
+        <path
+           style="fill:none;stroke:#000000;stroke-width:0.77172;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+           d="m 77.160462,92.793365 h 6.55548"
+           id="path7-0-8-1-4-4" />
+      </g>
+      <g
+         id="g4"
+         transform="rotate(90,159.48253,151.27907)">
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,121.34657,460.23192)"
+           id="text2"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect2);display:inline"><tspan
+             x="594.37109"
+             y="662.78998"
+             id="tspan1">Inorganic matter
+</tspan><tspan
+             x="594.37109"
+             y="692.78998"
+             id="tspan2">Molecules, ions</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,147.0361,397.36751)"
+           id="text3"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect3);display:inline"><tspan
+             x="606.24219"
+             y="517.48725"
+             id="tspan3">Organic matter</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,167.80634,361.38056)"
+           id="text4"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;text-align:center;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect4);display:inline"
+           x="81.884766"
+           y="0"><tspan
+             x="691.3623"
+             y="413.70014"
+             id="tspan4">Microbes
+</tspan><tspan
+             x="656.66895"
+             y="443.70014"
+             id="tspan5">(bacteria, fungi)</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,185.59493,284.21029)"
+           id="text6"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;text-align:center;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect6);display:inline"
+           x="67.048828"
+           y="0"><tspan
+             x="619.26855"
+             y="231.79584"
+             id="tspan6">Soil particles
+</tspan><tspan
+             x="625.93066"
+             y="261.79584"
+             id="tspan7">Nematodes</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,210.05277,217.88514)"
+           id="text7"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;text-align:center;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect7);display:inline"
+           x="43.248047"
+           y="0"><tspan
+             x="667.81543"
+             y="139.06147"
+             id="tspan8">Farmers
+</tspan><tspan
+             x="679.12988"
+             y="169.06147"
+             id="tspan9">Plants</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(-0.22913589,-0.13229167,0.13229167,-0.22913589,188.83623,257.91606)"
+           id="text12"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;text-align:center;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect12);display:inline"
+           x="65.824219"
+           y="0"><tspan
+             x="626.99121"
+             y="227.60639"
+             id="tspan10">Modeled soil
+</tspan><tspan
+             x="641.00684"
+             y="257.60639"
+             id="tspan11">(hotspots)</tspan></text>
+      </g>
+      <g
+         id="g3"
+         transform="rotate(90,157.97853,154.20196)">
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,-73.361299,349.41713)"
+           id="text8"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect8);display:inline"><tspan
+             x="461.82227"
+             y="612.62982"
+             id="tspan12">1nm</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,-46.846639,329.64078)"
+           id="text9"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect9);display:inline"><tspan
+             x="474.16797"
+             y="512.41693"
+             id="tspan13">10 nm</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,-19.33669,300.66748)"
+           id="text10"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect10);display:inline"><tspan
+             x="464.66602"
+             y="408.44232"
+             id="tspan14">1µm</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,4.1233761,275.41541)"
+           id="text11"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect11);display:inline"><tspan
+             x="469.51367"
+             y="319.77436"
+             id="tspan15">1mm</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,32.114432,242.75245)"
+           id="text13"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect13);display:inline"><tspan
+             x="442.61523"
+             y="213.98139"
+             id="tspan16">1 cm</tspan></text>
+        <text
+           xml:space="preserve"
+           transform="matrix(0,-0.26458333,0.26458333,0,56.415274,216.20405)"
+           id="text14"
+           style="font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect14);display:inline"><tspan
+             x="447.46289"
+             y="122.13568"
+             id="tspan17">1m</tspan></text>
+      </g>
+      <text
+         xml:space="preserve"
+         transform="matrix(0.26458333,0,0,0.26458333,122.34375,75.318009)"
+         id="text15"
+         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:condensed;font-size:24px;line-height:1.25;font-family:'Liberation Sans';-inkscape-font-specification:'Liberation Sans';font-variant-ligatures:none;letter-spacing:0px;word-spacing:0px;white-space:pre;shape-inside:url(#rect15);display:inline"><tspan
+           x="429.58008"
+           y="36.112247"
+           id="tspan18">Scale</tspan></text>
+    </g>
+  </g>
+</svg>

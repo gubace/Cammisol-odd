@@ -1,0 +1,1948 @@
+\documentclass[authoryear]{elsarticle}
+
+\usepackage{cammisol}
+\usepackage{standalone}
+
+\graphicspath{
+	{"./"}
+	{"submodels/"}
+}
+
+\title{CAMMISOL: An agent based model for agricultural soil simulation}
+
+\author[1]{Paul Breugnot}
+\ead{paul.breugnot@zaclys.net}
+
+\author[1]{Nicolas Marilleau}
+\ead{nicolas.marilleau@ird.fr}
+
+\author[2]{Laetitia Bernard\texorpdfstring{\corref{cor1}}{}}
+\ead{laetitia.bernard@ird.fr}
+
+\author[1]{Lucas Grosjean}
+\ead{lucas.grosjean@ird.fr}
+
+\cortext[cor1]{Corresponding author}
+
+\affiliation[1]{organization={IRD, UMMISCO},
+	addressline={32 avenue Henri Varagnat},
+	postcode={93143},
+	city={Bondy},
+	country={France}
+}
+
+\affiliation[2]{organization={IRD, UMR Eco\&Sols},
+	addressline={Campus SupAgro},
+	postcode={34060},
+	city={Montpellier},
+	country={France}
+}
+
+\begin{document}
+
+\begin{abstract}
+\end{abstract}
+
+\begin{keyword}
+	Agent-based model \sep soil simulation
+\end{keyword}
+\maketitle
+
+\todo[nolist,inline]{Todo divers, ou éléments de réponse. Ne figure pas dans la liste
+des todos.}
+\todomodel[inline,nolist]{Todo relatif à l'implémentation du model \cammisol{}.}
+\todowritting[inline,nolist]{Todo relatif à la rédaction de l'article.}
+
+
+
+\listoftodos{}
+
+
+\tableofcontents
+
+\newpage
+
+\section{Introduction}
+
+Understanding the dynamics of agricultural soils is essential in the
+preservation and development of food security, especially in the context of
+ongoing climate change. The most important nutrients required from the soil by
+the growth of plants are nitrogen (\ch{N}) and phosphorus (\ch{P}). Such
+nutrients are notably complexed with carbon (\ch{C}) to form organic matter,
+that should be made available for plants as mineral matter. Our main motivation
+is to design a model to predict the availability of \ch{N} and \ch{P} for
+plants, considering any relevant characteristic of real agricultural soils.
+Moreover, modern soil models should include not only \ch{C} but also \ch{N} and
+\ch{P} cycles to account for nutrient limitations and properly represent soil
+processes to predict their evolution~\citep{achat2016}.
+
+\ch{N} and \ch{P} availability depends on many interdependent biological and
+physical processes at several scales, including chemical reactions, activity of
+insects, bacteria and other microorganisms, and amendments performed on the
+soil. Agricultural soils can thus be considered as complex systems. The purpose
+of the \cammisol{} model is to tackle this complexity thanks to an agent-based
+model (ABM). Indeed, the intrinsic autonomy and interactivity of agents allows
+to easily couple existing and standalone chemical, mathematical and biological
+models to encompass the complexity of soil processes. ABM is also particularly
+adapted to local scale simulations, that are essential to understand the
+functioning of soils at the landscape level~\citep{kuzyakov2015}.
+
+Even if lots of efforts have helped to understand and model many processes
+governing nutrients availability in agricultural soils, some of them are still
+partially understood, such as the \emph{priming effect}~\citep{bernard2022}.
+Observing such phenomena as an emergent behavior of a tractable ABM simulation
+could lead to significant advances in their understanding.
+
+Attempting to formalise and simulate interactions between many interdependent
+processes is hard, considering the amount of parameters required to fully
+describe a soil and the wide diversity of soils on the planet. For example,
+models of the fixation of nutrients on minerals of the soil can count dozens of
+parameters~\citep{hiemstra2010, deng2019} that are estimated using laboratory
+experiments, where strict treatments are applied on selected soil samples in
+order to isolate and observe the adsorption of controlled species on a mineral
+with a known composition~\citep{devau2014, gustafsson2022}. The same
+considerations usually holds for microbial growth~\citep{coche2022} or enzyme
+kinetics. Models obtained with such protocols are robust but generally used
+standalone. Our objective is to couple them at a local scale using an ABM in
+order to build a precise and
+extensible~\todomodelpaul[caption=Extensibilité]{extensible = facile de rajouter
+des processus. A travailler avec la description des sous-modèles.} model of
+agricultural soils.
+
+Classical \ch{C}/\ch{N}/\ch{P} cycle models (CENTURY based
+models\citep{parton1988,parton1998,parton2010}, DNDC based
+models~\citep{gilhespy2014}, CASA-CNP~\citep{wang2010},
+Ecosys~\citep{grant2001}, N14CP~\citep{davies2016}\ldots) use first-order
+kinetics to describe most of the matter fluxes (decomposition, adsorption,
+leaching, microbial and crop growth\ldots). Although it might be efficient for
+long term (scales of months, years or even centuries) simulations at the
+landscape level, such method cannot adequatly represent the complexity of local
+dynamics and interactions in soils. Moreover, while such models can be
+calibrated empirically from experimental data, the logical and explicit
+specification of behaviors of agents in an ABM is closer to the real world
+processes. It is thus easier to validate the model when only a few experimental
+data are available, and to define meaningful parameters that can be set
+empirically from the common knowledge of domain experts. Validation based on
+theoretical reasonning is even possible for some parts of the model. The
+proximity of ABMs to real world behaviors finally increases the robustness and
+adaptability of \cammisol{} to unkown environments, a feature particularly
+useful to explore fictional scenarios in a context of decision support.
+
+\cammisol{} is focused on the following soil processes:
+
+\begin{enumerate}
+	\item Activity of microbe populations with different metabolisms, that
+		decompose fresh biomass into smaller organic molecules.
+	\item Activity of nematodes, that eat bacteria and convert their biomass
+		into nutrients available for plants.
+	\item Human amendments applied to the soil.
+	\item Chemical reactions inducing the fixation (or release) of nutrients on
+		mineral particles of the soil.
+	\item Activity of worms that reorganise the structure of the soil, notably
+		altering the particular biomass accessible for each microbe population.
+\end{enumerate}
+
+\todomodelpaul[inline, caption={Rôle des vers de terre}, prepend]{
+	L'activité des vers de terre n'est pas encore incluse dans le modèle, mais
+	est-ce qu'on peut modéliser le phénomène par des modifications aléatoires de
+	la grille? Mes expérimentations ont montré qu'on ne peut pas obtenir de
+	résultat cohérent sans réorganisation de la grille. En effet, cela mène à
+	l'accumulation infinie d'OM dans les particules organiques accessibles par
+	aucune population de microbes. La transformation des \emph{Organic
+	Particles} en \emph{Pore Particles} peut éventuellement suffire à résoudre
+	le problème. A tester.
+}
+
+\todowrittingpaul[inline, prepend, caption={Etat de l'art méchanisme du sol}]{
+À faire point par point dans l'ODD? }
+
+\section{Model description}
+
+The description of the \cammisol{} model is provided in the next sections using
+the Overview, Design concepts and Details (ODD) protocol~\cite{grimm2020}. The
+implementation and results of the model are thus reproducible from the provided
+description.
+
+\subsection{Purpose and patterns}
+
+The purpose of the \cammisol{} model is to predict the biomass of plants
+produced over several seasons (typically 6 months) on a given surface of an
+agricultural soil, considering the natural structure of the soil and amendments
+performed on it. This notably involves to predict the quantity of mineralised N
+and P in the soil over time.
+
+The model allows to track local interactions between entities in order to
+analyse their function in soil processes.
+
+%The validation of the model is mainly based on the independent validation of its
+%submodels, that will be detailed in \cref{sec:submodels}. Submodels are
+%themselves based on external and validated models.
+
+At the model scale, the observation of several patterns is expected.
+
+\paragraph{Pattern 1: priming effect}
+
+The priming effect (PE) is defined as the evolution of carbon sequestration and
+mineralisation of the soil organic matter (SOM) when amending fresh organic
+matter (FOM) to the soil. Indeed, such amendment triggers microbial activity
+that alter the composition of the SOM. The PE is considered positive when the
+SOM quantity decreases, i.e. more nutrients are made available to plants through
+mineralisation of the SOM, and negative
+otherwise.\todowrittingtimothee[caption={Priming effect positif ou négatif}]{Pas sûr
+de ma définition du PE positif/négatif. A demander a Laetitia.}
+
+The mechanisms that control the dynamics of the PE are complex and not
+completely understood, and the determinant factors of the PE are not even
+clearly identified~\cite{bernard2022}. It is however clear that the activity of
+SOM decomposers (i.e. microbe populations) is strongly bound to the PE. Two
+mechanisms can notably lead to an increased bacterial activity that produce a
+positive PE, notably influenced by the quantity of available N in the
+amendment~\cite{chen2014}:
+
+\begin{itemize}
+	\item Microbial N mining: amended nutrients are not enough for the
+		reproduction of the microbe population, but they can still use the
+		easily available labile C of the particular organic matter (POM) to
+		produce enzymes and decompose the initially unavailable and hard to
+		decompose recalcitrant C of the soil organic matter (SOM).
+	\item Stoichiometric decomposition: the amendment provides enough organic C,
+		N, P so that the microbe population can reproduce and maximize its
+		activity, leading to an increase decomposition of the labile C of the
+		SOM.
+\end{itemize}
+
+The PE resulting from both mechanisms should be observable in the \cammisol{}
+model, depending on the composition of the input FOM.
+
+\todomodeltimothee[inline,caption={Priming observé dans les bancs}]{
+	Dans nos bancs (sol de test, sans amendement), plus le DOM initial est élevé, moins la POM labile est
+	décomposée (de 19\,\% à 12\,\% en 21 jours) : un priming négatif, contraire au pattern attendu. Piste :
+	les O profitent du DOM et captent ensuite une part du DOM en dormant, au détriment des F et M qui
+	produisent les enzymes. À analyser avec les leviers du sous-modèle microbien (\cref{sec:microbes}).
+}
+
+%The microbial N mining is supposed to be led by \emph{K-strategists} bacteria
+%populations, with a low reproduction rate but an ability to produce enzymes to
+%decompose hardly available recalcitrant C. On the other hand the stoichiometric
+%decomposition depends on \emph{r-strategists} bacteria populations, with a high
+%reproduction rate but only the ability to decompose more easily available labile
+%C.
+
+\paragraph{Pattern 2: Amendments efficiency} Even if it is hard to establish
+quantitative criteria about each amendment efficiency, the efficiency of
+amendments is qualitatively known by farmers who use them. In consequence,
+modelling the appliance of a known quantity of a supposedly efficient amendment
+on a known soil should lead to a significant improvement in the quantities of
+crops produced on the agricultural soil.
+
+\paragraph{Pattern 3: Stability of the system}
+\todowrittingpaul[inline, caption={Stabilité du système}]{
+	Est-ce qu'il doit être possible de simuler un système cyclique à partir de
+	nos entrées/sorties?
+}
+
+\subsection{Entities, state variables and scales}
+
+A global description of the \cammisol{} model is provided on
+\cref{fig:global_scheme}. The next ODD sections will describe entities,
+processes and inputs introduced in this scheme.
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{fig/global_scheme.pdf}
+	\caption{
+		Global description of entities, processes and inputs represented in the
+		\cammisol{} model.
+	}%
+	\label{fig:global_scheme}
+\end{figure}
+
+\todowrittingtimothee[inline,caption={Schéma UML}]{
+	Mettre la figure globale en intro, et mettre un UML dans cette section.
+}
+
+\subsubsection{Soil structure}
+
+The total organic matter of the soil (SOM) is distributed among several pools
+depending on the nature of the organic matter. The environment of the
+\cammisol{} model is thus constituted by three spatial units used to represent a
+soil surface: \emph{Organic particles}, \emph{Mineral particles}, and \emph{Pore
+particles}, organised in a grid representing a soil surface, as represented on
+\cref{fig:grid}. The surface actually represents a soil volume of height $H$,
+parameter of the model. Future developments of the model plan to simulate
+volumes of soil as sparse \emph{hotspots}, where the main part of the global
+activity of the soil is concentrated~\citep{kuzyakov2015}.\todowrittingtimothee[inline,caption={Structure du sol : de la grille 2D à l'APSF 3D}]{
+	Réécrire ce paragraphe : le code n'utilise plus une grille 2D représentant une surface de hauteur $H$,
+	mais un cube 3D de côté $L$ (cible \qty{20}{\cm}) structuré selon l'approche APSF, décrite dans les
+	paragraphes ci-dessous. Garder l'idée des \emph{hotspots} (déploiement fin seulement là où c'est utile).
+	Corriger le nom : APSF = \emph{Agent Pore Solid Fractal}, et non \emph{Arborescent Porous Solid Fractal}.
+	Ajouter à \texttt{biblio.bib} Marilleau et al. (2008) pour l'APSF et Perrier et al. pour le modèle PSF,
+	en plus de \citet{blanchart2009} (SWORM).
+} The granularity of
+the soil is planned to be represented using an Arborescent Porous Solid Fractal
+(APSF) structure~\citep{blanchart2009}.
+
+
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{fig/cammisol_cube.pdf}
+	\caption{Environment structure of the \cammisol{} model.}%
+	\label{fig:grid}
+\end{figure}
+
+\todowrittingtimothee[inline,caption={Figure de l'environnement}]{
+	Remplacer \cref{fig:grid} (grille 2D) par une figure de l'APSF 3D : canevas de chaque niveau et emboîtement
+	des niveaux. Possibilité : captures des fenêtres ``Canevas'' et ``Loupe'' de \texttt{bench/soil\_factory.gaml}.
+}
+
+\paragraph{APSF representation of the soil}
+\todowrittingtimothee[inline,caption={Principe de l'APSF}]{
+	Décrire globalement, sans détailler SWORM (cité) : le cube de sol est découpé en un canevas de
+	$n \times n \times n$ cellules ; chaque cellule est un pore, une particule organique, une particule
+	minérale, ou une cellule \emph{décomposable}, elle-même découpée selon le canevas du niveau suivant.
+	Un seul canevas par niveau : toutes les cellules décomposables d'un niveau sont des copies du même
+	canevas. Les \emph{Pore}, \emph{Organic} et \emph{Mineral particles} ne sont créées que pour les cellules
+	pore, organique et minérale ; chacune a une taille $s$ (côté de la cellule) et un volume $s^3$.
+}
+
+\paragraph{Levels and particle size classes}
+\todowrittingtimothee[inline,caption={Niveaux et classes granulométriques}]{
+	Expliquer la correspondance entre niveaux et classes de taille : pour un cube de \qty{20}{\cm} et 10
+	cellules par côté, les cellules mesurent \qty{2}{\cm}, \qty{2}{\mm}, \qty{200}{\um}, \qty{20}{\um},
+	\qty{2}{\um} puis \qty{0.2}{\um}. Une particule dont la taille est comprise entre la taille des cellules
+	d'un niveau et celle du niveau supérieur est représentée à ce niveau, par son volume (pas par sa forme).
+	Une classe granulométrique qui chevauche deux niveaux est répartie uniformément selon le diamètre
+	(hypothèse à faire valider, question 3.1 aux chercheurs).
+}
+
+\paragraph{Soil generation}
+\todowrittingtimothee[inline,caption={Génération du sol (résumé)}]{
+	Résumer les deux façons d'obtenir le sol, détaillées en \cref{sec:soil_generation} : (1) canevas fixes
+	lus dans un fichier JSON (sols de test) ; (2) génération à partir de la granulométrie et de la densité
+	apparente (SoilFactory, construction sous contrainte).
+}
+
+\paragraph{Deployment depth and neighbourhood}
+\todowrittingtimothee[inline,caption={Déploiement et voisinage}]{
+	Décrire : (1) le nombre de niveaux déployés (paramètre du modèle), au-delà duquel les cellules ne sont
+	plus subdivisées ; (2) le voisinage par faces (6 directions, entre cellules de tailles différentes,
+	relation symétrique) : chaque pore connaît les pores qui le touchent (\emph{pore neighbours}, lui
+	compris) et les particules organiques qui le touchent (\emph{accessible organics}). Les surfaces de
+	contact sont calculées mais pas encore utilisées. L'ancien voisinage de Moore (26 voisins) n'est
+	conservé dans le code que pour comparaison.
+}
+\todowrittingtimothee[inline,caption={Dernier niveau déployé : état actuel}]{
+	Décrire l'état actuel du code : les cellules décomposables du dernier niveau déployé sont remplacées
+	par des pores. Biais observé sur le sol de test : pores sans particule organique voisine (20\,\% du
+	volume de pores à 1 niveau, 0.4\,\% à 3 niveaux). Remplacement prévu par les mini-sols homogènes
+	(\cref{sec:mini_soils}).
+}
+
+\emph{Organic particles} (\cref{entity:organic_particle}) contain organic matter
+in the form of large carbon-based compounds of the Particular Organic Matter
+(POM) deposit, originating mainly from dead plants, and human fertilizers (FOM).
+The carbon of the POM exists in two forms: labile and recalcitrant. \emph{Labile
+C} represents small size organic molecules that can by decomposed easily by
+microbe populations, such as small proteins, cellulose or hemicellulose. On the
+other hand, \emph{recalcitrant C} is constituted by macromolecules with bonds
+that are hard to break such as lignin, tannins or phytate, but also molecules
+whose decomposition does not provide a direct return on investment for the
+decomposing population such as cellulose, fatty acids or chitin, requiring the
+action of specialized enzymes.\todowrittingpaul[caption=Cellulose]{Il faut
+distinguer la cellulose recal et la cellulose labile.}
+
+\begin{entity}
+	\struct[entity:organic_particle]{Organic particle}{
+		$\ch{C}_{labile}$, $\ch{N}_{labile}$, $\ch{P}_{labile}$ & Quantity & Labile organic matter.\\
+		$\ch{C}_{labile}$, $\ch{N}_{labile}$, $\ch{P}_{labile}$ & Quantity & Recalcitrant organic matter.\\
+	}
+\end{entity}
+
+\todowrittingtimothee[inline,caption={Tables des particules}]{
+	(1) \cref{entity:organic_particle} : la seconde ligne doit porter sur $\ch{C}_{recal}$,
+	$\ch{N}_{recal}$, $\ch{P}_{recal}$ (coquille). (2) Ajouter aux tables des particules la taille $s$, le
+	volume et les listes de voisins ; pour les pores, la part du volume de pores $w_{pore}$ et la capacité
+	de charge $K_{mic}$, utilisées par le code.
+}
+
+\emph{Pore particles} (\cref{entity:pore_particle}) represent cavities in the
+soil, containing an aqueous solution of Dissolved Available Matter (DAM).
+Microbes and nematodes live in \emph{Pore particles}. The \pH{} in the local
+pore solution is included for future extensions, but currently unused.
+
+\begin{entity}
+	\struct[entity:pore_particle]{Pore particle}{
+		$\ch{C}_{dom}$, $\ch{N}_{dom}$, $\ch{P}_{dom}$  & Quantity & Dissolved organic matter.\\
+		$\ch{N}_{dim}$, $\ch{P}_{dim}$ & Quantity & Dissolved inorganic matter.\\
+		\pH & Real & Local pH of the solution (unused)\\
+	}
+\end{entity}
+
+\todomodeltimothee[inline,caption={pH des pores}]{
+	Le \pH{} n'existe pas dans le code actuel des pores : l'ajouter, ou le retirer de la table.
+}
+
+\emph{Mineral particles} (\cref{entity:mineral_particle}) represent clays and
+other minerals of the soils, such as goethite, kaolinite or montmorillonite.
+They notably expose iron and aluminium oxides to the solution of \emph{Pore
+particles}. Elements in the DAM can be adsorbed on oxides to form surface
+complexes in the Mineral Associated Matter (MAM). They are presented for future
+extensions, but adsorption is not yet included in the model.
+
+\begin{entity}
+	\struct[entity:mineral_particle]{Mineral particle}{
+		$\ch{C}_{maom}$, $\ch{N}_{maom}$, $\ch{P}_{maom}$ & Quantity & Mineral associated organic matter.\\
+		$\ch{N}_{maim}$, $\ch{P}_{maim}$ & Quantity & Mineral associated inorganic matter.\\
+		$N_{sites}$ & Quantity & Quantity of adsorption sites.\\
+	}
+\end{entity}
+
+\todomodeltimothee[inline,caption={Particules minérales dans le code}]{
+	Dans le code, une particule minérale n'a qu'une taille et des quantités de N et de P inutilisées :
+	MAOM, MAIM et sites d'adsorption ne sont pas implémentés. Indiquer dans le texte que ces variables sont
+	prévues, ou les retirer de la table (lien avec \cref{sec:mineral_adsorption}).
+}
+
+In addition to the POM, the SOM is distributed within two deposits that contains
+carbon-based compounds of smaller size: the Dissolved Organic Matter (DOM), that
+represents organic matter dissolved in the DAM of \emph{Pore particles}, and the
+Mineral Associated Organic Matter (MAOM), that represents organic matter fixed
+on \emph{Mineral particles}. No distinction is made between labile and
+recalcitrant OM in the DOM and MAOM. Indeed, all the OM of those repositories is
+assumed to be constituted by small sized molecules decomposed and assimilable by
+microbes.
+
+The inorganic matter of the soil (small N and P based molecules) is similarly
+contained in the Dissolved Inorganic Matter (DIM) of \emph{Pore particles} and
+in the Mineral Associated Inorganic Matter (MAIM) of \emph{Mineral particles}.
+
+Note that the exact chemical composition of each compartment is assumed unknown,
+for the sake of simplicity and because of the lack of experimental data. We
+assume that this level of abstraction is sufficient to describe the considered
+soil processes. Moreover, precise chemical compositions might be used in
+specific submodels (e.g. chemical adsorption on minerals) without implying the
+representation of each chemical species at the global scale of the model.
+
+\subsubsection{Microorganisms}
+
+Microorganisms like bacteria and fungi living in the soil have a central role in
+the bio-functioning of the soil, and the majority of soil \ch{C}/\ch{N}/\ch{P}
+models consider them as forming a functionally homogeneous
+entity~\citep{parton1988,gilhespy2014,grant2001,davies2016,wang2010}. However,
+they harbor a great diversity of life strategies and functional
+capacities~\citep{nunan2020} which, coupled with their heterogeneous
+distribution in the structured soil environment, could represent a major source
+of error in the flows predicted by these models. ABMs allow to better represent
+this complexity, using situated and independent agents with their own
+characteristics. However, trying to represent microorganisms at the individual
+scale would be uselessly complicated in terms of model design and performance. A
+more viable approach consists in representing microorganisms using aggregated
+\emph{Microbe populations} (\cref{entity:microbes_population}) sharing similar
+characteristics. The current state of a \emph{Microbe population} can easily be
+described from its biomass and the rate of individuals currently awoken in the
+population.
+
+\begin{entity}
+	\struct[entity:microbes_population]{Microbe population}{
+		$\ch{C}_{mic}$, $\ch{N}_{mic}$, $\ch{P}_{mic}$ & Quantity & Total structural organic
+		matter of the population.\\
+		$\ch{C}^{cyt}_{mic}$, $\ch{N}^{cyt}_{mic}$, $P^{cyt}_{mic}$ & Quantity &
+		Total organic matter contained in the cytosols of the population.\\
+		$\mu_{active}$ & Ratio in $[0, 1]$ & Fraction of the population
+		currently awoken and active.\\
+	}
+\end{entity}
+
+
+\subsubsection{Nematodes}
+
+\emph{Nematodes} (\cref{entity:nematode}) are small worms ($\simeq 1\unit{\mm}$)
+that live in soil cavities (\emph{Pore Particles}) and feed from microbes.
+Contrary to microbes, nematodes are allowed to move. The total biomass of
+\emph{Nematodes} is fixed in our model (no reproduction nor death), but
+nematodes can eventually go dormant if the quantity of available food is
+insufficient.
+
+\begin{entity}
+	\struct[entity:nematode]{Nematode}{
+		$\ch{C}_{nem}$, $\ch{N}_{nem}$, $\ch{P}_{nem}$ & Quantity & Structural organic matter
+		representing the biomass of the nematode.\\
+		$active$ & Boolean & Specifies if the nematode is active.\\
+	}
+\end{entity}
+
+\todowrittingtimothee[inline, caption={Description nématodes ou predateurs}]{
+	Besoin d'une description biologique plus détaillée des nematodes. 
+	Ou remplacer par les predateurs, dans ce cas la comment modeliser ?
+	Ajouter les variables du code : pore courant et contenu de l'estomac (C/N/P). La biomasse est
+	constante (C:N = 6, C:P = 47).
+}
+
+\subsubsection{Plants and farmers}
+
+\todomodeltimothee[inline, caption={modeles des plantes et des farmers dans le code ?}]{
+	implementer dans le code ?
+}
+
+Plants are macro entities that represent either landscape vegetation or crops. A
+\emph{Plant} entity does not represent a single plant in the physical world, but
+rather the total quantity of that plant on the modelled soil. The production of
+biomass according to structural characteristics of plants and available
+nutrients can be computed with the \emph{Plant growth} submodel
+(\cref{sec:plant_growth}).
+
+\begin{entity}
+	\struct[entity:plant]{Plant}{
+		$m_{plant}$ & Mass & Total mass of the plant.\\
+	}
+\end{entity}
+
+\emph{Farmers} (\cref{entity:farmer}) grow crops on the considered soil. Their
+state can be represented using the total quantity of each crop harvested at each
+season.
+
+\begin{entity}
+	\struct[entity:farmer]{Farmer}{
+		$m_{crop}$ & Mass & Total mass of each harvested $crop$.\\
+	}
+\end{entity}
+
+
+
+\subsubsection{Scales}
+
+\todowrittingtimothee[inline,caption={Échelles : à réécrire}]{
+	Plusieurs affirmations de cette section sont obsolètes avec l'APSF : les particules n'ont plus toutes
+	la même taille (\qty{1}{\mm}), et le sol simulé n'est plus une surface de \qty{1}{\square\cm} avec 100 à
+	1000 particules. Réécrire avec : cube cible de \qty{20}{\cm}, cellules de \qty{2}{\cm} à \qty{0.2}{\um}
+	selon le niveau ; sols de test actuels (canevas $3 \times 3 \times 3$ sur 1 à 3 niveaux, canevas
+	$10 \times 10 \times 10$ générés par SoilFactory) ; trois populations microbiennes (O, F, M) dans chaque
+	pore, quelle que soit sa taille. Mettre à jour \cref{fig:scales}.
+}
+
+The \cammisol{} model represents processes and entities at many spatial scales
+represented on \cref{fig:scales}, a feature allowed by the coupling of ABMs with
+equation-based submodels~\citep{marilleau2018a}.
+
+Chemical processes are determined by nano-scales processes, but usual chemical
+models allow to compute equilibriums at a macroscopic scale. Such models are
+spatialised and applied at the interfaces between \emph{Pore particles} and
+\emph{Mineral particles}, so that \cammisol{} actually represents them at a
+mesoscopic scale corresponding to the scale of \emph{Pore particles}.
+
+Microorganisms are by definition individuals with a typical size in the order of
+\qty{1}{\um}. As already mentioned, they are aggregated as \emph{Microbe
+populations} with a size in the same order as \emph{Pore particles}, i.e.
+\qty{1}{\mm}.
+
+\emph{Nematodes} are represented at the individual scale with a size of about
+\qty{1}{\mm}. All soil particles have the same size, in the order of
+\qty{1}{\mm}.
+
+The size of the soil part currently represented in our experiments is typically
+in the order of \qty{1}{\square\cm}, so that the count of simulated soil
+particles is in the order of \num{100} to \num{1000}. Since it would be
+unrealistic and probably useless to try to simulate an agricultural soil in the
+order of \qty{1}{\hectare} at this resolution, the simulated part of the soil
+must be assumed to be representative enough to interpolate results at the
+landscape level. This is not required if the application is dedicated to the
+analysis of local hotspots.
+
+Plants and farmers actions represent processes at the human scale. Since they
+only involve biomass and fertilizer quantities that are assumed to be uniform at
+the scale of the agricultural soil, they can be easily scaled to the size of the
+modeled soil part.
+
+\begin{figure}
+	\centering
+	\includegraphics[width=.5\textwidth]{fig/scales.pdf}
+	\caption{Spatial scales represented in the \cammisol{} model.}%
+	\label{fig:scales}
+\end{figure}
+
+The model is simulated using a time step of \qty{1}{\hour}, according to the
+minimal duration of a typical life cycle of all considered microbe populations.
+The duration that can be simulated is in the order of several months, what
+corresponds to a typical harvest season. The count of simulated steps is thus in
+the order of \num{e3}, what can be simulated in real time considering the chosen
+spatial scale. This notably allows the design of interactive simulations and
+games based on the \cammisol{} model.
+
+\todowrittingtimothee[inline,caption={Temps de calcul}]{
+	Nuancer ``en temps réel'' : coût mesuré dans nos bancs d'environ \qty{7}{\ms} par pore et par pas, soit
+	quelques milliers de pores au plus pour simuler quelques semaines.
+}
+
+\subsection{Process overview and scheduling}
+
+\subsubsection{Fertilization and harvest}
+
+The POM can be increased by \emph{Farmers} when they \emph{fertilize} the soil
+at the beginning of each season, or by \emph{Plants} when they \emph{die} at the
+end of each season if they are not harvested.
+
+\emph{Farmers} \emph{harvest} at the end of each season, adding the biomass
+$m_{plant}$ multiplied by its harvest index $HI$ to the corresponding harvest
+$m_{crop}$.
+
+\emph{Plants} \emph{grow} to update their
+biomass\todowrittingpaul[caption={Schedule Plantes}]{Préciser quand en fonction
+du modèle de croissance des plantes.} $m_{plant}$ depending on the needs of the
+plants (source of \ch{N} $s_N$, $\mu^{\ch{N}}_{plant}$ and
+$\mu^{\ch{P}}_{plant}$ ratios) and the total inorganic matter available in the
+DIM of all \emph{Pore particles}. No spatialised root structure is currently
+considered, so we assume nutrient uptake of plants is performed on all
+\emph{Pore particles}. The carbon required by the \emph{Plant} is assumed to be
+always in excess and obtained from the \ch{CO2} of the atmosphere. The
+\emph{Plant} metabolism is fully described in the \emph{Plant growth} submodel
+(\cref{sec:plant_growth})\todowrittingpaul[caption={Sous-modèle Plantes?}]{À
+voir si nécessaire. Si suffisamment simple, possible dans Interactions}.
+
+
+\subsubsection{Microorganisms and nematodes}
+
+\emph{Microbes populations} can release \emph{Enzymes} to \emph{decompose} the
+organic matter into smaller organic molecules, that is made available in the DOM
+of the \emph{Pore particle} in which the \emph{Microbe population} is living.
+The decomposition is simulated using the \textsc{Buzy-pop}
+model~\citep{breugnot2024}, using the default parameters specified for each
+microbe life strategy. \textsc{Buzy-pop} is dedicated to the simulation of
+enzymatic activities at the scale of each population, taking into account
+constitutive and adaptative activities according to the \emph{resource
+allocation theory}. Such method better represents the population dynamics and
+adaptation to their environment than first order kinetics.
+
+\todowrittingtimothee[inline,caption={Répartition des enzymes entre particules organiques}]{
+	Décrire la règle du code : les enzymes de toutes les populations d'un pore (pondérées par leur C actif)
+	sont réparties entre les particules organiques accessibles au prorata de leur C labile (enzymes CNP, N
+	et P) ou de leur C récalcitrant (enzymes du récalcitrant). Cette règle ne tient pas compte de la
+	géométrie et favorise les petites particules (4,5 à 6 fois plus décomposées par gramme dans nos bancs).
+	Question 4.1 posée aux chercheurs.
+}
+\todomodeltimothee[inline,caption={Règles d'accès des enzymes}]{
+	Selon la réponse à la question 4.1, implémenter en option les règles alternatives (surface de contact,
+	surface $\times$ C, interface), à partir des surfaces de contact déjà calculées.
+}
+
+The \emph{Microbe population} can then \emph{assimilate} the organic matter of
+the DOM and DIM to increase their biomass and maintain their metabolism. The
+\emph{respiration} process required to maintain this metabolism produces
+\ch{CO2} that is released in the atmosphere. Since this \ch{CO2} emission
+directly depends on the microbial activity, it is observed to measure the
+so-called priming effect. The metabolism of \emph{Microbe populations} is
+described in details in the \emph{Microbes life cycle} submodel
+(\cref{sec:microbes}).
+
+\emph{Nematodes} can \emph{predate} \emph{Microbe populations} in order to
+maintain their own metabolism. Doing so, they produce \emph{Dejections} in the
+form of inorganic nutrients that goes to the DIM of the \emph{Pore particle} in
+which the \emph{Nematode} is located. The metabolim of \emph{Nematodes} also
+produces \emph{Necromass} added to the labile OM of the \emph{Organic particle}
+bind to the current \emph{Pore particle}. The metabolism of nematodes is
+described in detail in the \emph{Nematodes life cycle} submodel
+(\cref{sec:nematodes}).
+
+\todowrittingtimothee[inline,caption={Nématodes : nécromasse et déjections}]{
+	Aligner sur le code (ici et dans \emph{Interactions}) : la nécromasse microbienne (50\,\% du C/N/P
+	prédaté) va dans le DOM du pore ; la matière assimilée par le nématode est rejetée en MO labile des
+	particules organiques accessibles, au prorata de leur volume (dans le DOM s'il n'y en a pas) ; l'excès de
+	N et de P va dans le DIM. Le texte actuel envoie la nécromasse dans la MO labile.
+}
+
+\subsubsection{Chemical processes}
+
+At the microscopic scale, local chemical equilibriums are established between
+the DAM (DOM and DIM) of \emph{Pore particles} and the MAM (MAOM and MAIM) of
+each adjacent \emph{Mineral particles}. Indeed, clays and oxides of iron and
+aluminum are very fixative for OM and P, that become poorly accessible to
+extracellular enzymes, playing an important role in long-term organic carbon
+sequestration and phosphorus in the soil. These balances between
+association-dissociation with minerals are highly dependent on micro-scale \pH{}
+variations in \emph{Pore particles}. For the sake of simplicity, the association
+of OM and \ch{P} to minerals is currently simulated using Langmuir equations
+described in detail in the \emph{Mineral adsorption} submodel
+(\cref{sec:mineral_adsorption}). Even if most \ch{C}/\ch{N}/\ch{P} models are
+based on this approach~\citep{achat2016}, we think future works should consider
+to determine the equilibriums at each interface using more precise chemical
+models such as CD-MUSIC based models~\citep{devau2014,newcomb2017,deng2019},
+since the Langmuir model is an empirical model that cannot properly represent
+complex chemical and electrostatic interactions at the considered scale.
+
+\todowrittingtimothee[inline, caption={sous modele PRIMO}]{
+	mettre a plat le sous modele PRIMO proposé par Laetitia
+}
+
+\todomodeltimothee[inline, caption={sous modele PRIMO}]{
+	implementer dans le code.
+}
+
+\subsubsection{Schedule}
+
+The model can be used to sequentially simulate several harvest seasons on a
+soil. The simulation schedule for a single season in summarized on
+\cref{fig:schedule}. The execution order of all individuals of a given entity is
+randomized at each time step.
+
+\begin{figure}
+	\begin{tcolorbox}
+		\begin{enumerate}[1.]
+			\item \emph{Farmers} \emph{fertilize} (optional)
+			\item Simulate soil processes for $n$ months. At each time step, the
+				following processes are simulated over the time step duration
+				(\qty{1}{\hour}):
+				\begin{enumerate}[1.]
+					\item Metabolism of all \emph{Microbe populations}
+						(\cref{sec:microbes}).
+					\item Metabolism of all \emph{Nematodes}. (\cref{sec:nematodes})
+					\item \emph{Mineral adsorption} on all
+						\emph{Pore}/\emph{Mineral} interfaces.
+						(\cref{sec:mineral_adsorption})
+					\item \emph{Growth} of \emph{Plants}. (\cref{sec:plant_growth})
+				\end{enumerate}
+			\item \emph{Farmers} \emph{harvest} (optional)
+			\item Remaining \emph{Plants} \emph{die}.
+		\end{enumerate}
+	\end{tcolorbox}
+	\caption{Schedule of the simulation of a single season.}%
+	\label{fig:schedule}
+\end{figure}
+
+\todowrittingtimothee[inline,caption={Ordonnancement : aligner sur le code}]{
+	Ordre actuel du code à chaque pas (\qty{1}{\hour}) : (1) tous les nématodes, en ordre aléatoire
+	(déplacement, prédation, respiration, anabolisme) ; (2) tous les pores, en ordre aléatoire :
+	optimisation des enzymes de chaque population avec une probabilité $\Delta t / T_{opt}$
+	($T_{opt} = \qty{1}{\day}$), décomposition, puis cycle de vie des populations (en ordre aléatoire) ;
+	(3) contrôle du bilan de masse. Fertilisation, adsorption, croissance des plantes et récolte ne sont pas
+	implémentées : les signaler comme prévues dans la figure.
+}
+
+
+\subsection{Design concepts}%
+\label{sec:design_concepts}
+
+\paragraph{Basic principles}
+
+The \emph{Microbes populations} are categorized using the O-F-M life strategies
+proposed in \citet{breugnot2024}, itself based on the Y-A-S strategies of
+\citet{malik2020}. \mbox{\emph{O-strategists}} (Opportunists) have high growth
+rate and high carbon usage efficiency. They use relatively simple substrates
+(labile OM) and do not invest energy in the synthesis of enzymes capable of
+cutting complex compounds (recalcitrant OM). As opportunists, they need already
+available nutrients or nutrients decomposed by other populations to maintain
+their optimal exponential growth. Below a certain threshold of availability of
+substrates, they will go dormant. \mbox{\emph{F-strategists}} (Foragers) adapt
+their growth and decomposition strategy to the nature of the resource. They
+invest energy in the synthesis of extracellular enzymes to acquire recalcitrant
+OM if labile resources are limited, to the detriment of their replication.
+\mbox{\emph{M-strategists}} (Minimalists) are adapted to environments with low
+resources available. Their slow metabolism indeed have low requirments, to the
+detriment of their capacity to grow and decompose substrate. They also allocate
+a significant part of their energy to cellular devices allowing them to continue
+to develop in a situation of oligotrophy, while \emph{O} and
+\mbox{\emph{F}-strategists} would go dormant in such environment.
+
+%\todowrittingpaul[inline, caption={Rédaction Basic Principles},prepend]{
+%	Spécification ODD: 
+%
+%	This concept relates the model to existing ideas, theories, hypotheses, and
+%	modeling approaches, to place the model within its larger context. These
+%	principles can occur at both the model level (e.g., does the model address a
+%	question that has been addressed with other models and methods?) and at the
+%	agent level (e.g., what theory for agent behavior does the model use, and
+%	where did this theory come from?). Describing such basic principles makes a
+%	model seem more a part of science and not made up without consideration of
+%	previous ideas. Describe:
+%	\begin{itemize}
+%		\item The general concepts, theories, hypotheses, or modeling approaches
+%			underlying the model’s design, at both the system and agent levels.
+%		\item How these basic principles are taken into account. Are they
+%			implemented in submodels or is their scope the system level? Is the
+%			model designed to provide insights about the basic principles
+%			themselves, i.e. their scope, their usefulness in real-world
+%			scenarios, validation, or modification?
+%		\item Whether the model uses new or existing theory for the agent
+%			behaviors from which system dynamics emerge. What literature or
+%			concepts are agent behaviors based on?
+%	\end{itemize}
+%}
+%\todowrittingpaul[inline, caption={Basic principles: ABM}]{
+%	Décrire en quoi notre ABM diffère des modèles existants. Expliquer la
+%	spatialisation et comment on l'utilise.
+%}
+
+\paragraph{Emergence}
+
+Modelling of each strategist is provided in \cref{sec:microbes} with the
+description of the \emph{Microbial life cycle} submodel. It is then clear that
+the activity of each strategist will depend on environmental conditions: high
+labile OM availability will benefit to \emph{O-strategists},
+\emph{F-strategists} stay active when only recalcitrant OM is left and only
+\emph{M-startegists} stay active under low nutrients availability. As stated in
+the \emph{Microbial life cycle} submodel, strategies in \cammisol{} are only
+implemented by setting assimilation, decomposition and sporulation rates of
+\emph{Microbe populations}. In consequence, the dominance of each strategy
+according to environmental conditions is not enforced by the model but should
+result as an emergent property of the system.
+
+In a similar way, the priming effect is not explicitly modelled in \cammisol{}
+but should emerge from behaviors and interactions within the system.
+
+\paragraph{Adaptation}
+
+The quantity of produced enzymes and the growth of each \emph{Microbe
+population} is directly and explicitly determined by the available nutrients,
+what represents the adaptation of microbes to the environment. The dominance of
+each life strategy is not determined explicitly. Instead, an instance of
+\emph{Microbe population} for each strategy is living on each pore, so the
+adaption of strategies actually emerge from environmental conditions through the
+biomass of each population, modelling the natural selection of real world
+microbe populations.
+
+\emph{Nematodes} do not adapt their behavior, as they keep moving randomly and
+feed from available resources independently of environmental conditions.
+
+\emph{Farmers} do not explicitly adapt within the model, as their behavior is
+completely determined by user inputs. Adaption of \emph{Farmers} could then be
+due to the adaptation of human players in the context of an interactive
+simulation.
+
+The growth of \emph{Plants} depends only on available nutrients. Future
+improvements of the \cammisol{} model includes the ability for \emph{Plants} to
+locally regulate microbial activities and availability of nutrients thanks to
+root exudation.
+
+\paragraph{Objectives} None.
+\paragraph{Learning} None.
+\paragraph{Prediction} None, except predictions performed by the
+\textsc{Buzy-pop} model to estimate the decomposition of the substrate according
+to the current enzymatic activities.
+
+\paragraph{Sensing}
+
+\emph{Microbe populations} perceive the composition of the DOM of the \emph{Pore
+particle} in which they rare located, and the composition of adjacent
+\emph{Organic particles}.
+
+\emph{Nematodes} perceive the biomass of all the \emph{Microbe populations} in
+the \emph{Pore particle} in which they are located.
+
+\emph{Plants} perceive the DIM of all \emph{Pore particles} of the model.
+
+\todowrittingpaul[inline, caption={Perception chimique}]{
+	Ajouter la connaissance des concentrations à chaque interface
+	\emph{Pore}/\emph{Mineral} comme une forme de perception?
+}
+\paragraph{Interactions}
+
+\emph{Microbe populations} interact directly with the \emph{Pore particle} in
+which they are located, \emph{assimilating} OM from the DOM. The assimilated
+quantity of OM depends on the needs of the \emph{Microbe population}, the
+quantity effectively available in the DOM, and the needs of other \emph{Microbe
+populations} in the \emph{Pore particle}. Competition between \emph{Microbe
+populations} thus constitute an interaction mediated through the DOM.
+
+Interactions between \emph{Microbe populations} and \emph{Organic particles} are
+mediated by enzymes produced in the solution of the soil. Enzymes emitted by
+\emph{Microbe populations} of a \emph{Pore particle} \emph{decompose} the OM of
+adjacent \emph{Organic particles}, making it available in the DOM for
+assimilation by the \emph{Microbe populations} of the \emph{Pore particle}.
+Notice that any \emph{Microbe population} in the \emph{Pore} can assimilate OM
+decomposed by any \emph{Microbe population} in the \emph{Pore}, i.e. the OM
+effectively available for a \emph{Microbe population} is not guaranteed to
+correspond to the OM expected from their own enzymatic activity.
+
+The exact computation of the assimilated OM quantities and the quantity of OM
+decomposed by each type of enzyme are detailed in the \emph{Microbes life cycle}
+submodel (\cref{sec:microbes}).
+
+The \emph{Nematodes} directly interact with \emph{Microbe populations} of the
+\emph{Pore particle} in which they are located by \emph{predation}, what
+concretely reduces the biomass of \emph{Microbe populations} (i.e. their
+\texttt{structure} and \texttt{cytosol} OM). The \emph{digestion} process feeds
+the DIM of the \emph{Pore particle}. In order to keep the biomass of
+\emph{Nematodes} stable, the quantity of assimilated OM is directly rejected as
+labile OM.
+
+\emph{Farmers} interact with the soil by amending \emph{Fertilizers}
+(\cref{struct:fertilizer}) to \emph{Organic} and \emph{Pore particles}.
+Depending on the properties of the \emph{Fertilizer}, different compartments of
+matter can be updated by homogeneously distributing the labile OM, recalcitrant
+OM, dissolved OM and dissolved IM of the \emph{Fertilizer} among the
+corresponding compartments of all \emph{Pore} and \emph{Organic particles}.
+
+How each \emph{Fertilizer} state is initialized is detailed in the
+\hyperref[sec:input_data]{\emph{Input data}} section.
+
+\begin{structure}
+	\struct[struct:fertilizer]{Fertilizer}{
+		$\ch{C}_{dissolved}$, $\ch{N}_{dissolved}$, $\ch{P}_{dissolved}$ & Quantity & Organic matter corresponding to small molecules
+		in solution. (DOM)\\
+		$\ch{C}_{labile}$, $\ch{N}_{labile}$, $\ch{P}_{labile}$ & Quantity & Organic matter
+		corresponding to labile carbon (cellulose and hemicellulose). (POM)\\
+		$\ch{C}_{recal}$, $\ch{N}_{recal}$, $\ch{P}_{recal}$ & Quantity & Organic matter corresponding
+		to recalcitrant carbon (lignine). (POM)\\
+		\midrule
+		$\ch{N}_{dissolved}$, $\ch{P}_{dissolved}$ & Quantity & Quantity of mineral P and
+		N in the fertilizer. (DIM)\\
+	}
+\end{structure}
+
+Finally, \emph{Plants} interact with all \emph{Pore particles} of the model by
+uniformly consuming nutrients from each DIM.
+
+\paragraph{Stochasticity}%
+\label{sec:stochasticity}
+
+\todowrittingtimothee[inline,caption={Stochasticité : à réécrire}]{
+	Les probabilités $P(pore)$, $P(organic)$ et $P(mineral)$ décrivent l'ancienne grille et sont obsolètes.
+	Décrire : (1) la structure du sol, déterministe avec des canevas fixes, ou générée par SoilFactory
+	(positions des cellules, tailles des amas de pores, et répartition des pores entre niveaux si la règle
+	aléatoire est choisie) ; (2) le placement initial des nématodes parmi les pores de taille suffisante,
+	au prorata de leur volume (et non uniforme), puis le déplacement au hasard vers un pore voisin de
+	taille suffisante ; (3) l'ordre d'exécution aléatoire des agents et le déclenchement aléatoire de
+	l'optimisation des enzymes. Tous les tirages, y compris ceux du plugin APSF, proviennent de la graine
+	de la simulation : même graine, mêmes résultats.
+}
+
+The main stochastic process of the model is the initialization of the grid
+environment. Three probabilities are defined so that the probability of each
+particle to be a \emph{Pore}, \emph{Organic} or \emph{Mineral particle} is
+respectively equal $P(pore)$, $P(organic)$ and $P(mineral)$.
+
+The location of \emph{Nematodes} is initialized uniformly among all \emph{Pore
+particles}. The probability for a \emph{Nematode} to move to an adjacent
+\emph{Pore particle} is also uniform.
+
+\todomodelpaul[inline,caption={Où parler de ce qu'il se passe si un \emph{Pore}
+n'est accessible par aucun \emph{Nématode}?}]{Où parler de ce qu'il se passe si un \emph{Pore}
+n'est accessible par aucun \emph{Nématode}?}
+\todotimothee[inline]{Éléments de réponse : le code définit une taille minimale de pore accessible aux
+nématodes (0 par défaut). Les pores trop petits ou isolés ne sont jamais visités, et leurs populations ne
+subissent pas de prédation.}
+
+\todowrittingpaul[inline,caption={Stochasticité liée aux vers de terre}]{
+	Si on modélise le changement de structure du sol (action des vers) par de
+	l'aléatoire, il faut le décrire ici.
+}
+
+\paragraph{Collectives}
+No explicit nor emerging collective structure results from the \cammisol{}
+model. \emph{Microbe populations} themselves and the local system constituted by
+the three instance of populations in each \emph{Pore} representing the three
+O-F-M strategies can however be seen as collective entities.
+
+\paragraph{Observation}
+
+\todowrittingtimothee[inline,caption={Observation : bilan de masse et bancs d'essai}]{
+	Ajouter : (1) le contrôle du bilan de masse C/N/P à chaque pas (somme de tous les compartiments et du
+	\ch{CO2} émis égale à l'état initial, écart relatif de l'ordre de $10^{-14}$) ; (2) les sorties des
+	bancs d'essai (totaux du domaine, par taille de pore et par taille de particule organique), exportées en
+	CSV par un code séparé du modèle. Remplacer ``grille'' par cellules 3D dans le paragraphe sur les cartes
+	de couleur.
+}
+
+Many observations can be performed from the \cammisol{} model, depending on the
+purpose of experiments.
+
+In the most simple form, meaningful results can be obtained by observing the
+weight of each harvested plant gathered across seasons, according to fertilizers
+amended to the simulated soil.
+
+In order to study the activity of microbes and the evolution of SOM, it is
+relevant to observe the value of the following features over time:
+\begin{itemize}
+	\item Composition of the POM (labile and recalcitrant OM, aggregated from
+		all \emph{Organic particles})
+	\item Composition of the DOM, DAM and DIM (aggregated from all \emph{Pore
+		particles}).
+	\item Composition of the MAOM and the MAIM composition (aggregated from all
+		\emph{Mineral particles}), and especially the total quantities of fixed
+		P and OM.
+	\item Biomass and awoken rate of all \emph{Microbe populations}, depending
+		on their strategies.
+	\item Count of awoken \emph{Nematodes}.
+	\item Total emitted \ch{CO2}.
+\end{itemize}
+
+It might also be relevant to try to perform correlations between some of the
+observed features. For example, studying the total emitted \ch{CO2} compared to
+the POM composition might lead to useful results about the priming effect.
+
+As a spatialized ABM, \cammisol{} can be used to observe spatially heterogeneous
+features of the mechanisms of the soil instead of performing aggregated
+measures. Since the space is represented as a grid, dynamic color maps of each
+feature can easily be generated. For example, this allows to easily observe the
+activity of \emph{F-strategists} in each \emph{Pore particle} over time, or to
+dynamically study the quantity of P fixed on each \emph{Mineral particle}.
+
+Being able to perform both global and local observations from a time and space
+point of view is a significant interest of spatial ABMs compared to other
+modelling techniques.
+
+\subsection{Initialization}%
+\label{sec:initialization}
+
+\todomodelpaul[inline,caption={Code initialisation CAMMISOL}]{Faire tout le
+process d'initialisation dans \texttt{cammisol.gaml}, et citer le code.}
+\todotimothee[inline]{Éléments de réponse : l'initialisation est aujourd'hui répartie entre
+\texttt{environment/new\_grid.gaml} (sol, POM, DOM, DIM) et \texttt{cammisol.gaml} (microbes, nématodes).}
+
+The previous entities are convenient to describe the evolution of the system
+along time from an algorithmic point of view, but local state variables (e.g.
+C/N/P for each microbial life strategies in each pore) might not be convenient
+to initialize the model from field and laboratory results that are usually
+measured by mass, volume or surface of soil. In this section we introduce a set
+of structures that specify the minimalist set of user parameters used to
+initialize the model, that can be easily configured from experimental results.
+How entities are created from those structure is generally self explanatory.
+Data sources used in our experiments to initialize the model are detailed
+in~\cref{sec:experiments}. The explicit definitions of parameters also allows to
+easily experiment from empirical values when no data are available.
+
+
+\subsubsection{Soil structure}
+
+\todowrittingtimothee[inline,caption={Paramètres d'initialisation de la structure}]{
+	Ajouter une structure de paramètres : soit un fichier de canevas (JSON) avec le nom du canevas racine
+	et le nombre de niveaux déployés ; soit les données de SoilFactory : côté du cube, cellules par côté,
+	densité apparente, classes granulométriques (masse de minéral et C organique par classe, avec les
+	bornes), méthode de génération et règle de répartition des pores (\cref{sec:soil_generation}).
+}
+
+\subsubsection{Soil particles}
+
+In addition to the soil structure initialization process described
+in~\cref{sec:stochasticity}, the soil is initialized from parameters described
+in~\cref{struct:soil_init}. Concentration are typically expressed in
+\unit{\mg\per\g} of dry soil. All quantities are uniformly distributed among
+\emph{Organic particles} (POM) and \emph{Pore particles} (DOM and DIM). Note
+that if only $\ch{C}_{POM}$ and $\ch{C}_{DOM}$ are known, corresponding N and P
+concentrations can easily be defined from empirical \CN{} and \CP{} ratios.
+
+\todowrittingtimothee[inline,caption={Init C dom}]{Dans le code, les concentrations de POM, de DOM et de
+	DIM sont données par masse de sol sec (\unit{\gram\per\gram}) et multipliées par la masse de sol simulée
+	$m_{soil} = \rho_b \cdot V_{soil}$ ($\rho_b = \qty{1.17}{\gram\per\cubic\cm}$). Reste à confirmer la
+	mesure de référence du C du DOM (question 1.2 aux chercheurs) ; les valeurs de DOM et de DIM sont
+	actuellement divisées par 10 dans le code pour les tests. Source actuelle :
+	\blockquote{Cette valeur est issue
+	de la base de donnée sur notre essai agro d'ITASY, elle correspond à la
+	moyenne des mesures effectuée par Pox (Permanganate oxidizable Carbon).
+	Cette base de données devrait être publiée bientôt dans un data paper. Dès
+que j'ai un DOI, je l'indiquerai.} La valeur POXC représente-t-elle bien le DOM ?
+}
+\todowrittingtimothee[inline,caption={Détailler initialisation
+particules.},prepend]{Utiliser les tableaux de parametres. Remplacer ``uniformly distributed'' par la
+répartition du code : chaque particule organique reçoit la POM au prorata de son volume ($s^3 / \sum s^3$),
+chaque pore reçoit le DOM et le DIM au prorata de son volume ($w_{pore}$) ; les totaux ne dépendent ni du
+canevas ni du nombre de niveaux. Ajouter $\rho_b$ à \cref{struct:soil_init}, et renvoyer vers la structure
+du sol (\cref{sec:soil_generation}) au lieu de \cref{sec:stochasticity}.}
+
+\begin{structure}
+	\struct[struct:soil_init]{Soil initialization}{
+		$\frac{\ch{C}^{tot}_{POM}}{m_{soil}}$, $\frac{\ch{N}^{tot}_{POM}}{m_{soil}}$,
+		$\frac{P^{tot}_{POM}}{m_{soil}}$ & Concentration & Initial concentration
+		of particular organic matter in the soil.\\
+		$\alpha^{labile}_{soil}$ & Ratio in $[0, 1]$ & Ratio of the initial C/N/P
+		concentrations that should be considered labile.\\
+		$\frac{\ch{C}^{tot}_{DOM}}{m_{soil}}$, $\frac{\ch{N}^{tot}_{DOM}}{m_{soil}}$,
+		$\frac{P^{tot}_{DOM}}{m_{soil}}$ & Concentration & Inital concentration
+		of dissolved organic matter.\\
+		$\frac{\ch{N}^{tot}_{DIM}}{m_{soil}}$, $\frac{P^{tot}_{DIM}}{m_{soil}}$ &
+		Concentration & Inital concentration of dissolved organic matter.\\
+	}
+\end{structure}
+
+\subsubsection{Microorganisms}
+
+\todowrittingtimothee[inline,caption={Initialisation des microbes et des nématodes}]{
+	Aligner sur le code : (1) $\ch{C}^{tot}_{mic}$ est donné par masse de sol (comme dans
+	\cref{tab:microbes_in_soil_data}) et non par volume ; (2) la biomasse de chaque stratégie est répartie
+	entre les pores au prorata de leur volume, et non uniformément ; (3) ajouter la capacité de charge de
+	chaque pore, $K_{mic} = 10 \cdot \ch{C}^{tot}_{mic} \cdot w_{pore}$ (facteur 10 à justifier) ; (4) le
+	nombre de nématodes est un paramètre direct (500 dans les tests), et ils sont placés parmi les pores de
+	taille suffisante, au prorata de leur volume. Renommer la sous-section (elle traite aussi des nématodes).
+}
+
+The initialization of \emph{Nematodes} can be performed from the initial
+concentration of nematodes by volume of soil, $\frac{n_{nem}}{V_{soil}}$,
+typically expressed in count of nematodes by \unit{\cubic\cm}. The count of
+nematodes in the considered volume of soil $V_{soil}$ is always rounded to the
+nearest integer. This is not just the initial quantity of nematodes in the
+model, as the count of nematodes is considered constant for all the execution.
+Other parameters required to describe the metabolism of \emph{Nematodes} are
+introduced in~\cref{sec:nematodes}.
+
+Exactly three instances of \emph{Microbe populations}, each corresponding to a
+type of strategist (O-F-M), are initialized in each \emph{Pore particle}. Those
+populations can be initialized using parameters of \cref{struct:microbe_init}.
+Other parameters used to describe the metabolism of microbes are introduced in
+\cref{sec:microbes}. The total quantity of microbial C, $\ch{C}^{tot}_{mic}$,
+obtained for the specified volume of soil, $V_{soil}$, is splitted in three
+compartments according to $\alpha_O$, $\alpha_F$ and $\alpha_M$ ratios. The
+resulting quantities are then distributed uniformly among \emph{Pore particles}
+to initiate the structural $\ch{C}$, $\ch{C}_{mic}$, of each population corresponding
+to each life strategy. $N_{mic}$ and $\ch{P}_{mic}$ are initialised from the
+$\text{\CN{}}_{mic}$ and $\text{\CP{}}_{mic}$ parameters. Even if those ratios
+could vary over time or depending on the population, they are currently fixed
+for all the execution. The cytosol is initialized empty of all populations.
+
+\begin{structure}
+	\struct[struct:microbe_init]{Initialization of microbe populations}{
+		$\frac{\ch{C}^{tot}_{mic}}{V_{soil}}$ & Concentration & Total concentration of
+		microbial \ch{C}.\\
+		$\text{\CN{}}_{mic}$ & Real & Constant structural \CN{} ratio of all the
+		microbe populations.\\
+		$\text{\CP{}}_{mic}$ & Real & Constant structural \CP{} ratio of all the
+		microbe populations.\\
+		$\alpha_O$, $\alpha_F$, $\alpha_M$ & Ratios in $[0, 1]$ & Ratios of the
+		total concentration used to initialize populations corresponding to each
+		life strategy.\\
+	}
+\end{structure}
+
+\subsubsection{Fertilizer}
+
+\begin{structure}
+	\struct[struct:fertilizer_init]{Initialization of a fertilizer}{
+		$\alpha^{C}_{fert}$ & Ratio in $[0, 1]$ & Ratio of organic C relative to the total mass of
+		amendment.\\
+		$\text{\CN{}}_{fert}$ & Real &  \CN{} ratio for all types of OM in the
+		amendment.\\
+		$\text{\CP{}}_{fert}$ & Real & \CP{} ratio for all types of OM in the
+		amendment.\\
+		$\alpha^{soluble}_{fert}$, $\alpha^{labile}_{fert}$,
+		$\alpha^{recal}_{fert}$ & Ratios in $[0, 1]$ & Ratios of soluble (DOM),
+		labile (POM) and recalcitrant (POM) OM relative to the total quantity of
+		OM in the amendment.\\
+		\midrule
+		$\alpha^{\ch{P}}_{fert}$ & Ratio in $[0, 1]$ & Ratio of inorganic P
+		(DIM) relative to the total mass of amendment.\\
+		$\alpha^{\ch{N}}_{fert}$ & Ratio in $[0, 1]$ & Ratio of inorganic N
+		(DIM) relative to the total mass of amendment.\\
+		\midrule
+		$\sigma_{fert}=\frac{m_{fert}}{S_{soil}}$ & Concentration & Quantity of fertilizer amended by surface of soil.
+		Typically expressed in \unit[per-mode=symbol]{\kg\per\hectare}. \\
+	}
+\end{structure}
+
+\subsubsection{Other entities}
+
+An single instance of \emph{Plant} is initialized at each season without
+biomass. MAOM and MAIM are initialized empty in \emph{Mineral
+particles}.\todomodelpaul[inline,caption={Initialisation particules minérales}]{À
+changer si on décide d'initialiser MAOM et MAIM.}
+
+\todowrittingtimothee[inline,caption={Enzymes initiales}]{
+	Préciser l'initialisation des enzymes : budget initial de chaque stratégie, et optimisation initiale
+	\textsc{Buzy-pop} optionnelle (désactivée dans nos tests).
+}
+
+
+\subsection{Input data}%
+\label{sec:input_data}
+
+\todowrittingpaul[inline]{Les tableaux de valeurs des paramètres doivent aller
+dans Experiments}
+
+\todowrittingtimothee[inline,caption={Données d'entrée de la structure du sol}]{
+	Lister les données nécessaires à la génération du sol : texture (masse de minéral par classe
+	granulométrique), C organique par fraction granulométrique, densité apparente. Les valeurs utilisées
+	actuellement viennent du fichier de test du plugin (origine inconnue, 42\,\% d'argile) : elles ne
+	correspondent ni au sol de Lamto simulé avec l'APSF (83\,\% de sable) ni aux sols malgaches.
+}
+
+
+\subsection{Submodels}%
+\label{sec:submodels}
+
+\subsubsection{Microbes life cycle}%
+\label{sec:microbes}
+
+\todowrittingtimothee[inline, caption={Mise a jour des microbes}]{
+	Mettre à jour les comportements selon le code : (1) ordre réel : optimisation des enzymes,
+	décomposition, puis cycle de vie (perception, sporulation, assimilation, respiration, croissance,
+	rejet) ; (2) équation de sporulation : remplacer $\ch{C}_{active}$ par $\mu_{active}$ dans
+	$d\mu_{active}/dt$ ; la borne finale est $[\mu_{active,min}, 1]$ et non $[\mu_{active,target}, 1]$ ; si
+	$\mu_{active,target} = 0$, le code utilise $d\mu_{active}/dt = -\mu_{active}/T_{sporulation}$ ;
+	(3) unifier $\alpha_{cyt}$ (tableau) et $\alpha_{mic}$ (paragraphe \emph{Rejection}) : c'est la part
+	conservée dans le cytosol (\texttt{cytosol\_mineralization\_rate} dans le code), avec O = 1, F = 0 et
+	M = 0, à ajouter à \cref{tab:life_strategies_data} ; (4) penser à implémenter de la mortalité ?
+}
+\todomodeltimothee[inline,caption={Dormance des populations}]{
+	Dans nos bancs, les O consomment le DOM initial en quelques heures, puis O et F restent dormants. Causes
+	identifiées : perception au prorata de la biomasse structurale (les dormants gardent leur part du DOM),
+	absence de mortalité et de respiration d'entretien, réveil des F qui ne dépend que du DOM. Leviers à
+	tester en option : partage du DOM selon la biomasse active, réveil des F selon la MO accessible,
+	mortalité ou entretien.
+}
+
+Has explained in the \hyperref[sec:design_concepts]{\emph{Design concepts}}
+section, the \emph{Microbe populations} can be classified using three new
+entities: \emph{O-strategists}, \emph{F-strategists} and \emph{M-strategists}.
+In this submodel, we precisely describe all parameters and equations used to
+model the life cycle of each \emph{Microbe populations}. Parameters used to
+represent each strategist and corresponding values used at the initialization of
+the submodel are provided on \cref{struct:microbe_life_cycle_parameters}.
+
+The life cycle of all \emph{Microbe populations} then corresponds to the
+procedure described in \cref{fig:microbial_life_cycle}.
+
+\begin{figure}
+	\begin{tcolorbox}
+		\begin{enumerate}
+			\item Update available nutrients \emph{perceived} by each population
+				in the \emph{Pore particle}.
+			\item Execute the life cycle of each population:
+				\begin{enumerate}[1.]
+					\item \emph{Sporulation}: adjust $\mu_{active}$ to the quantity
+						of available nutrients.
+					\item \emph{Assimilate} nutrients from the available nutrients into
+						the cytosol, according to the needs of the population.
+					\item \emph{Respirate}: emit a part of the assimilated \ch{C} in the cytosol as \ch{CO2}.
+					\item \emph{Grow}: increase the biomass of the population,
+						converting a part of the nutrients in the cytosol to structural
+						\ch{C}/\ch{N}/\ch{P}. Growth is limited by the carrying capacity
+						of the \emph{Pore}. The difference between the actual biomass
+						increase and the maximum possible biomass increase in an
+						environement with an unlimited carrying capacity is rejected to
+						the DOM.
+					\item \emph{Reject} organic nutrients left in the cytosol
+						as mineral matter in the DIM (\ch{N}/\ch{P}) or in the
+						atmosphere (\ch{CO2}), or store them in the cytosol. 
+				\end{enumerate}
+			\item \emph{Optimize enzymes} of all population (optional): reallocate the current enzymatic
+				budget using the \textsc{Buzy-pop} model.
+			\item \emph{Decompose} the \emph{Organic particles} around using the
+				current enzymatic activities and decomposition equations
+				provided in the \textsc{Buzy-pop} model.
+		\end{enumerate}
+	\end{tcolorbox}
+	\caption{Microbial life cycle, executed from each \emph{Pore particle}.}%
+	\label{fig:microbial_life_cycle}
+\end{figure}
+
+\begin{structure}
+	\struct[struct:microbe_life_cycle_parameters]{Parameters of the microbe life cycle submodel}{
+		$T_{div}$ & Time & Characteristic time controlling the reproduction
+		speed.\\
+		$\mu_{active, min}$ & Ratio in $[0, 1]$ & Minimum ratio of the population that is always
+		active.\\
+		$T_{sporulation}$ & Time & Characteristic time that defines the speed at
+		which the population go dormant.\\
+		$T_{germination}$ & Time & Characteristic time that defines the speed at
+		which the population wakes up.\\
+		$CUE$ & Ratio in $[0, 1]$ & Carbon Use Efficiency: ratio of the quantity of assimilated carbon
+		used for population growth. The rest is rejected as \ch{CO2}.\\
+		$\text{\CN{}}_{mic}$ & Real & \multirow{2}{=}{Same as initialisation
+		parameters (\cref{struct:microbe_init}).}\\
+		$\text{\CP{}}_{mic}$ & Real & \\
+		$\alpha_{cyt}$ & Ratio in $[0, 1]$ & Ratio of what is left in the
+		cytosol at the end of the microbial life cycle that will be stored in
+		the cytosol. The rest is rejected as mineral \ch{N}/\ch{P} and as
+		\ch{CO2}.\\
+		$K_{mic}$ & Real & Carrying capacity of each pore particle, i.e. the
+		maximum total quantity of microbes that can live in the pore.\\
+	}
+\end{structure}
+
+The conceptual microbial life cycle is summarized on
+\cref{fig:microbial_life_cycle}.
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{schemes/microbe_life_cycle.pdf}
+	\caption{Concept scheme of the microbial life cycle.}%
+	\label{fig:microbial_life_cycle_scheme}
+\end{figure}
+
+The following of this section is dedicated to the computation of all OM
+transfers used in this procedure.
+
+\paragraph{Perception}
+
+The first step of this process is to compute the quantity of matter
+\emph{perceived} by each \emph{Microbes population} from the \emph{Pore}
+according to the size of each population. The nutrients available in the DOM and
+DIM are dispatched between populations according to their C biomass, so that the
+quantity of each nutrient $X \in \{\ch{C}_{DOM}, \ch{N}_{DOM}, \ch{P}_{DOM},
+\ch{N}_{DIM}, \ch{P}_{DIM}\}$ \emph{perceived} by each \emph{Microbe population}
+in a \emph{Pore} is equal to
+\begin{equation}
+	X_{perceived} = \frac{\ch{C}_{mic}}{\displaystyle\sum_{p \in
+	Pore}{\ch{C}^p_{mic}}} X\label{eq:om_perceived}
+\end{equation}
+The quantity of nutrients perceived by a population cannot be assimilated by an
+other, even if the perceiver does not assimilate anything. The quantity of
+nutrients perceived depends on the \emph{structural} size of the population, and
+not on its \emph{active} size. This is due to the fact that perceived nutrients
+depends on the surface occupied by the population. In consequence, a large
+dormant population will keep nutrients unreachable to other active populations,
+even if it does not assimilate anything.
+
+\paragraph{Requested nutrients}
+
+In order to compute \emph{sporulation} and \emph{assimilation}, it is first
+necessary to define the notion of \ch{C}/\ch{N}/\ch{P} \emph{requested} by a
+microbe population.
+
+The \emph{requested} nutrients are defined as the quantity of nutrients
+necessary to maintain the exponential growth of the population at each time step
+according to its dividing time, $T_{div}$, and its Carbon Use Efficiency, $CUE$.
+Assuming the time step of the simulation, $\Delta t$, is sufficiently small, we
+have:
+\begin{align}
+	\ch{C}_{requested, t} &= \ch{C}_{active, t} \frac{\Delta t}{CUE \cdot T_{div}}\\
+	\ch{N}_{requested,t} &= \frac{CUE \cdot \ch{C}_{requested,t}}{\text{\CN{}}_{mic}}\\
+	\ch{P}_{requested,t} &= \frac{CUE \cdot \ch{C}_{requested,t}}{\text{\CP{}}_{mic}}
+\end{align}
+
+\todowrittingpaul[inline,caption={Demo requested nutrients en annexe?},prepend]{}
+\begin{proof}
+Be $\ch{C}_{active,t}$ the quantity of \ch{C} in the active biomass of a population of microbes at time $t$.
+The dividing time of the population, $T_{div}$, is defined as the time required
+for each microbe to divide, i.e. to produce a new individual. We can assume that
+during a small time $dt$ such as $dt \ll T_{div}$, the proportion of individuals
+which divided is equal to $dt / T_{div}$ so that at time $T_{div}$ all initial
+individuals have divided. Assuming the biomass of the population is proportional
+to the count of individuals and enough nutrients are always available, then we
+have:
+\begin{align}
+	\ch{C}_{active,t+dt} - \ch{C}_{active,t} &= \ch{C}_{active,t} \ dt/T_{div}\nonumber\\
+	\frac{d\ch{C}_{active,t}}{dt} &= \frac{1}{T_{div}} \ch{C}_{active,t}\label{eq:dom_t/dt}
+\end{align}
+The solution of \cref{eq:dom_t/dt} is $\ch{C}_{active,t} = \ch{C}_{active,t=0}\,
+e^{t/T_{div}}$, what corresponds to the well known exponential cell population
+growth, with $1/T_{div}$ being defined as the \emph{growth rate} of the
+population of microbes.
+
+Then, be $\Delta t$ a simulation step duration and $\ch{C}_{growth,t}$ the \ch{C}
+consumed for population growth at time $t$. Under the assumption that $\Delta t$
+is sufficiently small, we have:
+\begin{align}
+	\ch{C}_{growth,t} &= \ch{C}_{active,t+\Delta t} - \ch{C}_{active,t} \nonumber\\
+				 &\simeq \frac{d\ch{C}_{active,t}}{dt}\Delta t = \ch{C}_{active,t} \frac{\Delta
+				  t}{T_{div}}\label{eq:exponential_C_growth}
+\end{align}
+
+On the other hand, the actual \ch{C} used for growth is defined as $\ch{C}_{growth,t}
+= CUE \cdot \ch{C}_{assimilated,t}$, by definition of the CUE. Finally defining
+$\ch{C}_{requested,t}$ as the quantity of assimilated \ch{C} that allows to maintain
+the exponential growth of the population, we obtain:
+\begin{align}
+	CUE * \ch{C}_{requested, t} &= \ch{C}_{active, t} \frac{\Delta t}{T_{div}}\\
+	\iff \ch{C}_{requested, t} &= \ch{C}_{active, t} \frac{\Delta t}{CUE \cdot
+	T_{div}}\label{eq:C_requested}
+\end{align}
+In order to ensure that \ch{C} assimilated for growth can actually be used for
+growth, the quantity of \ch{N} and \ch{P} assimilated for growth must correspond
+to the \CN{} and \CP{} ratios of the population. Requested \ch{N} and \ch{P} can
+then be defined as:
+\begin{align}
+	\ch{N}_{requested,t} &= \frac{CUE \cdot \ch{C}_{requested,t}}{\text{\CN{}}_{mic}}\\
+	\ch{P}_{requested,t} &= \frac{CUE \cdot \ch{C}_{requested,t}}{\text{\CP{}}_{mic}}
+\end{align}
+with requested \ch{C}, \ch{N} and \ch{P} corresponding to quantities to
+assimilate at time $t$ to maintain an exponential growth at a rate of
+$T_{div}$.\qedhere
+\end{proof}
+
+\begin{remark}
+Due to the approximation performed in \cref{eq:exponential_C_growth}, $\Delta t$
+must be chosen sufficiently small compared to $T_{div}$ to actually observe the
+expected exponential growth rate in the results of the simulation.
+\end{remark}
+
+\paragraph{Sporulation}
+
+When not enough nutrients are available, microbes can enter a dormant state
+thanks to \emph{sporulation}. The dormant part of the population is still alive
+but does not assimilate or decompose nutrients. This allows the population to
+maintain an active metabolism until enough nutrients are available for the
+population to wake up through \emph{germination}\cite{pandey2013}. Those
+processes are not instantaneous: characteristic sporulation and germination
+speeds are defined as parameters of the model. A minimum active rate is still
+defined for each life strategy, as the population would not be able to germinate
+if it becomes completely dormant. Moreover, not all life strategies have the
+ability to go dormant, so the minimum active rate can also be used to represent
+the ability of the population to sporulate. In order to estimate the ratio of
+the population that should be dormant, $\mu_{active,target}$, it is first
+necessary to define the maximum quantities of \ch{C}/\ch{N}/\ch{P} that
+\emph{could be} used for growth and respiration:
+\begin{align}
+	\ch{C}_{usable} &= \ch{C}_{dom,perceived} + \ch{C}_{cyt}^{mic}\\
+	\ch{N}_{usable} &= \ch{N}_{dom,perceived} + \ch{N}_{dim,perceived} +
+	\ch{N}_{cyt}^{mic}\\
+	\ch{P}_{usable} &= \ch{P}_{dom,perceived} + \ch{P}_{dim,perceived} + \ch{P}_{cyt}^{mic}
+\end{align}
+Then we can defined \ch{C} usable for respiration and \ch{C} usable for growth
+as:
+\begin{align}
+	\ch{C}_{usable,respiration} &= (1-CUE)\cdot \ch{C}_{usable}\\
+	\ch{C}_{usable,growth} &= \min( \nonumber\\
+						   &\qquad CUE \cdot \ch{C}_{usable}, \nonumber\\
+						   &\qquad \ch{N}_{usable} \cdot \text{\CN}_{mic}, \nonumber\\
+						   &\qquad \ch{P}_{usable} \cdot
+						   \text{\CP}_{mic})\label{eq:C_usable_growth}
+\end{align}
+\Cref{eq:C_usable_growth} reflects which \ch{C}/\ch{N}/\ch{P} component is
+limiting for growth according to the structural \CNmicrobes{} and \CPmicrobes{}
+ratios.
+
+We can now estimate the \emph{maximum} active population that could be reached
+as:
+\begin{align}
+	\mu_{active,target} = \max(&\mu_{active,min},\nonumber\\
+							   & \min(1, \frac{\ch{C}_{usable,respiration} +
+						\ch{C}_{usable,growth}}{\ch{C}^*_{requested}}))
+\end{align}
+where $\ch{C}^*_{requested}$ is the \ch{C} that would be requested if \emph{all}
+the structural \ch{C} of the population was active. According to
+\cref{eq:C_requested}:
+\begin{equation}
+\ch{C}^*_{requested} = \ch{C}_{mic} \frac{\Delta t}{CUE \cdot T_{div}}
+\end{equation}
+
+$\mu_{active,target}$ is bounded in $[\mu_{active,minimum}, 1]$, so that even if
+nutrients are in excess, the active ratio cannot go above 1, and cannot go below
+the minimum even if nutrients are scarce.
+
+At each time step $t$, $\mu_{active}$ tends toward $\mu_{active,target}$ using
+first order kinetics:
+\begin{equation}
+	\frac{d \mu_{active}}{dt} = \frac{1}{T^*} \cdot \mu_{active, target} \cdot (1 -
+	\frac{\ch{C}_{active}}{\mu_{active, target}})
+\end{equation}
+where
+\begin{equation}
+	T^* = \begin{cases}
+		T_{sporulation} &\text{if } \mu_{active} \geq \mu_{active, target}\\
+		T_{germination} &\text{if } \mu_{active} < \mu_{active, target}
+	\end{cases}
+\end{equation}
+$\mu_{active}$ is finally updated with the following equation:
+\begin{align}
+	\mu_{active,t+1} = \max(&\mu_{active,min},\nonumber\\
+							& \min(1, \mu_{active,t} + \frac{d \mu_{active}}{dt}
+							\cdot \Delta T)
+\end{align}
+where $\Delta T$ is the simulation time step, that should be so that
+\begin{equation}
+\Delta T \ll \min(T_{sporulation}, T_{germination})\nonumber
+\end{equation}
+However, the result is still bounded to $[\mu_{active,target}, 1]$ to prevent
+errors due to approximations.
+
+
+\paragraph{Assimilation}
+
+In order to define the quantity of nutrients actually \emph{assimilated} by the
+population, it is first necessary to define the quantity of nutrients
+\emph{requested} by the population.
+
+The quantity of nutrients \emph{assimilated} is then deduced from the nutrients
+\emph{perceived} and \emph{requested} by the population, considering the
+population takes nutrients from the following deposits to fullfil its needs, in
+the specified order:
+\begin{enumerate}
+	\item Cytosol: C/N/P eventually stored in the cytosol.
+	\item DOM: The population can control the quantity C assimilated from this
+		deposit. The N and P rates of the assimilated matter is fixed according
+		to the \CN{} and \CP{} ratios of the matter in the DOM.
+	\item DIM: The population can independently control the quantities of N and
+		P assimilated from this repository, to enventually complete the matter
+		stored in the cytosol and assimilated from the DOM. This is especially
+		used when \CN{} or \CP{} ratios of the DOM are high.
+\end{enumerate}
+
+The quantities of \ch{C}/\ch{N}/\ch{P} assimilated from the DOM by the
+population $p$ is assumed to be driven by the quantity of \ch{C} requested and
+by the \CN{} and \CP{} ratios of the DOM.
+\begin{align}
+	\Delta \ch{C}_{dom} &= \min(\ch{C}_{dom,perceived}, \max(0, \ch{C}_{requested} -
+	\ch{C}_{mic}^{cyt}))\\
+	\Delta \ch{N}_{dom} &= \frac{\Delta \ch{C}_{dom}}{\text{\CN}_{dom}}\text{ if }\ch{N}_{dom} >
+	0\text{, } 0\text{ otherwise}\\
+	\Delta \ch{P}_{dom} &= \frac{\Delta \ch{C}_{dom}}{\text{\CP}_{dom}}\text{ if }\ch{P}_{dom} >
+	0\text{, } 0\text{ otherwise}\\
+\end{align}
+
+\begin{remark}
+	Because of the definition of $\ch{C}_{dom,perceived}$ (\cref{eq:om_perceived}),
+	the \CN{} and \CP{} ratios of the perceived matter are the same for all
+	populations and equal to the \CN{} and \CP{} ratios of the DOM. Moreover, the
+	equations above ensure that $\Delta \ch{N}_{dom} < \ch{N}_{dom, perceived}$ and
+	$\Delta \ch{P}_{dom} < \ch{P}_{dom, perceived}$, and that assimilation by microbes
+	cannot change the \CN{} and \CP{} ratios of the DOM.
+\end{remark}
+
+Each of those quantity is a flux from the DOM to the cytosol, i.e. it is removed
+from $\ch{C}/\ch{N}/\ch{P}_{dom}$ and added to
+$\ch{C}/\ch{N}/\ch{P}_{mic}^{cyt}$. By definition, the flux is null if the
+quantity of nutrients in the cytosol is greater than the requested quantity. If
+\ch{C}/\ch{N}/\ch{P} quantities are in excess in the DOM, all fluxes are equal
+to requested quantities. Else, the available organic matter is dispatched
+between populations according to their needs, due to \cref{eq:om_perceived}. The
+dependency of $\Delta \ch{N}_{dom}$ and $\Delta \ch{P}_{dom}$ on the \CN{} and \CP{}
+ratios of the DOM reflects the fact that if \ch{N} or \ch{P} is scarce in the
+DOM, the assimilated nutrients will not allow an exponential growth, even if
+$\Delta \ch{C}_{dom} = \ch{C}_{requested}$, unless \ch{N} and \ch{P} are also available in
+the DIM.
+
+Indeed, \ch{N} and \ch{P} can then be assimilated from the DIM, if required. This
+is modelled by the following equations:
+\begin{align}
+	\Delta \ch{N}_{dim} &= \min(\ch{N}_{dim,perceived}, \max(0, \ch{C}_{requested} -
+	\ch{C}_{mic}^{cyt} - \Delta \ch{N}_{dom}))\\
+	\Delta \ch{P}_{dim} &= \min(\ch{P}_{dim,perceived}, \max(0, \ch{C}_{requested} -
+	\ch{C}_{mic}^{cyt} - \Delta \ch{P}_{dom}))
+\end{align}
+
+Once nutrients are assimilated in the cytosol, they are consumed by three
+processes: \emph{respiration}, \emph{growth}, and \emph{rejection} (or storage).
+
+\paragraph{Respiration}
+
+The respiration process is so that
+\begin{equation}
+	\Delta \ch{C}_{respiration} = (1-CUE) \cdot \ch{C}_{cyt}^{mic}
+\end{equation}
+This quantity is emitted as \ch{CO2}, and removed from the cytosol before
+proceding to growth.
+
+\paragraph{Growth}
+
+At this point, a fraction $CUE$ of the \ch{C} that was in the cytosol after
+assimilation is still available for growth. However, all of it is not
+necessarily used for growth (i.e. converted into structural \ch{C}) because of
+\ch{N}/\ch{P} limitations and spatial limits of the extension of the population
+(spatial carrying capacity). In consequence, the CUE in our context is rather
+defined from the \ch{C} that is \emph{usable} for growth the \ch{C} actually
+used for growth. We consider this is consistent with the classical definition of
+the CUE, since all the \ch{C} usable for growth is actually used if and only if
+enough \ch{N}/\ch{P} is available and the carrying capacity is far superior than
+the current size of the population.
+
+The \ch{C} usable for growth considering structural \CNmicrobes{} and
+\CPmicrobes{} ratios is given by
+\begin{equation}
+	\ch{C}_{growth,usable} = \min(\ch{C}_{cyt}^{mic}, \ch{N}_{cyt}^{mic} \cdot
+	\text{\CN}_{mic}, \ch{P}_{cyt}^{mic} \cdot \text{\CP}_{mic})
+\end{equation}
+
+The fluxes of \ch{C}/\ch{N}/\ch{P} from the cytosol to the structural (or
+\emph{fixed}) \ch{C}/\ch{N}/\ch{P} of the population due to growth are finally
+computed as
+\begin{align}
+	\Delta \ch{C}_{growth} &= \max(0, \ch{C}_{growth,usable} \cdot (1 -
+	\frac{\displaystyle\sum_{p \in \text{Pore}} \ch{C}_{mic}^p}{K_{mic}}))\\
+	\Delta \ch{N}_{growth} &= \frac{\Delta \ch{C}_{growth}}{\text{\CN}_{mic}}\\
+	\Delta \ch{P}_{growth} &= \frac{\Delta \ch{C}_{growth}}{\text{\CP}_{mic}}
+\end{align}
+\ch{C} is for growth is bounded above 0 even if the current size of the
+populations in the pore is above the carrying capacity, due to approximations.
+
+\paragraph{Rejection}
+
+Finally, the rest cytosol can be either mineralised and rejected, or stored in
+the cytosol for the next time steps. This feature appears to depend on the
+microbial life strategies: not all populations can store nutrients. This is
+modelled using the $\alpha_{mic}$ parameter and the following equations:
+\begin{align}
+	\ch{C}_{cytosol,stored} &= \alpha_{mic} \cdot \ch{C}_{cytosol}\\
+	\ch{N}_{cytosol,stored} &= \alpha_{mic} \cdot \ch{N}_{cytosol}\\
+	\ch{P}_{cytosol,stored} &= \alpha_{mic} \cdot \ch{P}_{cytosol}
+\end{align}
+Those quantities are left in the cytosol, and the rest is emitted as \ch{CO2} or
+rejected to the DIM as mineral \ch{N}/\ch{P}. If $\alpha_{mic}=1$, the
+population stores all the left nutrients. If $\alpha_{mic}=0$, everything left
+is mineralised and the cytosol is empty at the end of each time step.
+$\alpha_{mic}$ can take values in the continuous range between 0 and 1 for a
+more flexible representation of life strategies.
+
+\subsubsection{Enzymatic activity}
+
+%\input{submodels/enzymatic_activity}
+
+\todowrittingtimothee[inline,caption={Sous-modèle \emph{Enzymatic activity}}]{
+	Section vide : réactiver l'inclusion de \texttt{submodels/enzymatic\_activity.tex} ou résumer
+	\textsc{Buzy-pop} (budget enzymatique, quatre types d'enzymes, optimisation par recuit simulé) et la
+	règle de répartition des enzymes entre particules organiques.
+}
+
+\subsubsection{Nematodes life cycle}
+\label{sec:nematodes}
+
+\todowrittingtimothee[inline,caption={Sous-modèle \emph{Nematodes life cycle}}]{
+	Description du cycle de vie des nématodes (respiration, taux de prédation,
+	seuil de dormance, \ldots). D'après le code, à chaque pas : demande de C égale au taux de prédation
+	multiplié par $\Delta t$ ; déplacement vers un pore voisin de taille suffisante ; éveil si le C
+	microbien perçu atteint 10\,\% de la demande ; prédation répartie entre les populations du pore au
+	prorata de leur C (structure et cytosol) ; 50\,\% du prédaté rejeté en DOM (nécromasse) ; respiration
+	($1 - CUE$, $CUE = 0.16$) ; matière assimilée rejetée en MO labile ; excès de N et de P rejeté en DIM.
+	Biomasse constante (C:N = 6, C:P = 47).
+}
+\todomodeltimothee[inline,caption={Prédation et extinction}]{
+	Le taux de prédation est fixe (sans réponse fonctionnelle) et le nombre de nématodes constant : quand la
+	prédation dépasse la production microbienne nette, les microbes s'éteignent sans retour (bancs
+	nématodes $\times$ DOM). Choisir des paramètres réalistes, puis envisager une réponse fonctionnelle ou
+	des micro-pores refuges.
+}
+
+\subsubsection{Mineral adsorption}
+\label{sec:mineral_adsorption}
+
+\todowrittingtimothee[inline,caption={Sous-modèle \emph{Mineral adsorption}}]{
+	Lire la proposition de Laetita et décrire le modèle chimique et les équations utilisées pour la fixation des
+	composants sur les minéraux.
+}
+
+\subsubsection{Soil generation}%
+\label{sec:soil_generation}
+
+\todowrittingtimothee[inline,caption={Sous-modèle génération du sol}]{
+	Décrire la construction sous contrainte (SoilFactory, plugin APSF) : (1) volumes visés de minéral et
+	de MO à chaque niveau, à partir des classes granulométriques (densités de 2.62 et
+	\qty{0.8}{\gram\per\cubic\cm}, MO = 1.72 $\times$ C organique) ; (2) porosité totale = 1 - volume des
+	solides ; (3) répartition des pores entre niveaux au prorata du volume de solides du niveau (par
+	défaut) ou au hasard (option) ; (4) nombres de cellules calculés du niveau 0 au plus fin, en divisant
+	chaque volume visé par la part du cube couverte par les cellules décomposables du niveau ; aucune
+	cellule décomposable au dernier niveau ; (5) placement aléatoire : pores en amas (10 $\pm$ 5 cellules),
+	MO et minéraux en cellules isolées. Résultat vérifié : volumes à une demi-cellule près, densité et
+	porosité exactes. Mentionner la méthode d'origine (recherche aléatoire, SWORM) et pourquoi elle a été
+	remplacée (porosité de 50 à 80\,\% et densité de 0.3 à 1.1 au lieu de 1.2).
+}
+\todomodeltimothee[inline,caption={Génération du sol : reste à faire}]{
+	(1) Brancher SoilFactory sur \texttt{cammisol.gaml} (aujourd'hui seulement dans
+	\texttt{bench/soil\_factory.gaml}) ; (2) corriger l'excès de masse (minéraux à 1000 g/kg plus la MO,
+	soit 1053 g/kg : densité visée de 1.23 au lieu de 1.17) ; (3) faire valider la règle de répartition des
+	pores entre niveaux (taille des pores non contrainte par les données, aucune macroporosité avec la
+	règle par défaut) ; (4) obtenir la granulométrie et le C organique par fraction des sols étudiés.
+}
+
+\subsubsection{Homogeneous mini-soils}%
+\label{sec:mini_soils}
+
+\todowrittingtimothee[inline,caption={Sous-modèle mini-sols (à rédiger après implémentation)}]{
+	Décrire la cellule décomposable non déployée, représentée comme un mini-sol homogène : un pore interne
+	(DOM, DIM, microbes), une MO interne et une part minérale inerte, de volumes calculés exactement à partir
+	de l'arbre des canevas. Règles d'accès (à valider) : MO interne accessible seulement par le pore interne
+	; pore interne voisin des pores et des particules organiques qui touchent la cellule. Objectif : plus
+	aucune cellule décomposable au dernier niveau déployé (question 5.1).
+}
+\todomodeltimothee[inline,caption={Mini-sols : développement}]{
+	Étapes : (1) remplacer $s^3$ par un attribut de volume dans le code ; (2) calculer la composition des
+	cellules décomposables à partir des canevas ; (3) créer les mini-sols au dernier niveau déployé ;
+	(4) mesurer l'erreur d'agrégation (déploiement complet contre mini-sols) ; (5) déploiement partiel
+	(zones raffinées) pour le cube de \qty{20}{\cm}.
+}
+
+\subsubsection{Plant growth}
+\label{sec:plant_growth}
+
+The purpose of this submodel is to describe the evolution of the biomass of a
+\emph{Plant} (\cref{entity:plant}) according to its structural properties
+provided in \cref{struct:plant_growth}.
+
+Plants build their biomass taking C from the atmosphere and P from the DIM. N
+can be taken from the DIM (general case) or from the atmosphere (legumes).
+Nutrients taken from the atmosphere are assumed to be always in excess, i.e.
+their available quantity is always superior to the needs of the plant. By
+definition, $m_{plant} \cdot \mu^{\ch{N}}_{plant}$ and
+$m_{plant}\cdot\mu^{\ch{P}}_{plant}$ give the total masses of \ch{N} and \ch{P}
+in the plant.
+
+The mass of crop that can be harvested by the \emph{Farmer} agent is computed as
+$HI \cdot m_{plant}$.
+
+\begin{structure}
+	\struct[struct:plant_growth]{Plant}{
+		$\mu^{\ch{N}}_{plant}$ & Ratio & Rate of N in the plant. Typically
+		expressed in \unit{\kg} of N by \unit{\Tonne} of plant
+		(\unit[per-mode=symbol]{\kg\per\tonne}).\\
+		$\mu^{\ch{P}}_{plant}$ & Ratio & Rate of P in the plant. Typically
+		expressed in \unit{\kg} of N by \unit{\Tonne} of plant
+		(\unit[per-mode=symbol]{\kg\per\tonne}).\\
+		$HI$ & Ratio in [0, 1] & Fraction of useful quantity of a plant
+		relative to its total biomass.\\
+		$s_N$ & Ratio in $[0, 1]$ & Ratio of N assimilated from the soil. The
+		rest is taken from the atmosphere.\\
+	}
+\end{structure}
+
+\todo[inline,nolist]{
+	Not represented in the model: Molecules with higher affinity, released by
+	plants or microorganisms, such as tricarboxylic acids, can replace
+	phosphorus or organic matter in associations with minerals.
+}
+
+\todomodelpaul[inline, caption={Sous-modèle \emph{Plant growth}}]{
+	Il faut nécessairement ajouter une courbe de croissance de la plante en
+	fonction du temps, même si elle est triviale. En effet, prélever dans le DIM
+	seulement à la fin de la saison ne posait pas de problème jusque là, car la
+	plante était la seule entité à prélever dans le DIM. Si on prend en compte
+	la fixation des éléments du DIM sur les minéraux, il faut aussi prendre en
+	compte le N/P prélevé par la plante à chaque pas de temps, ce qui aura un
+	impact sur le nouvel équilibre chimique.
+}
+
+\todomodelpaul[inline, caption={Mort des plantes}]{
+	Est-ce qu'on implémente un mécanisme de retour des plantes dans le POM? Pour
+	compléter le cycle et pouvoir simuler la jachère.
+}
+
+\section{Experiments}%
+\label{sec:experiments}
+\subsection{Data}
+\todowrittingpaul[inline,caption={Valeurs des paramètres en Supplementary
+Material?}]{Les données nécessaires à l'initialisation de \cammisol{} pour
+\textbf{nos} expérimentations doivent être données ici. Peut-être qu'on peut les
+donner en Supplementary Material pour alléger l'article.}
+
+All parameters of the model described in \cref{sec:initialization} can be
+instantiated empirically of from any data source. Some predefined values for
+soils, fertilizers and plants used in our study and mainly related to Madagascan
+field measurements are provided in this section.
+
+\subsubsection{Soil}
+
+The \cammisol{} model has been tested with three types of soil, each associated
+to a colour according to Madagascan
+landscapes.\todowrittingpaul[inline,caption={Types de sol}]{Décrire les types de
+sols. Peut-être à faire aussi dans le caption de \cref{tab:soil_data}.}
+
+The configuration used to initialise the model with each type of soil is
+provided in \cref{tab:soil_data}.
+
+\begin{sidewaystable}
+	\begin{threeparttable}
+		\begin{tabular}{lSSSSSSSSSS}
+			\toprule
+			 &
+			{$\frac{\ch{C}^{tot}_{POM}}{m_{soil}}$\tnote{$\dagger$}} & {$\frac{\ch{N}^{tot}_{POM}}{m_{soil}}$\tnote{$\dagger$}} &
+			{$\frac{P^{tot}_{POM}}{m_{soil}}$\tnote{$\dagger$}} &
+			$\alpha^{labile}_{soil}$\tnote{$\ddagger$} &
+			$\frac{\ch{C}^{tot}_{DOM}}{m_{soil}}$\tnote{$\S$} & $\frac{\ch{N}^{tot}_{DOM}}{m_{soil}}$\tnote{$\S$} &
+			$\frac{P^{tot}_{DOM}}{m_{soil}}$\tnote{$\S$} & $\frac{\ch{N}^{tot}_{DIM}}{m_{soil}}$\tnote{$\dagger$} &
+			$\frac{P^{tot}_{DIM}}{m_{soil}}$\tnote{$\dagger$}\\
+			\midrule
+			\textbf{Unit} & {\unit{\gram\of{\ch{C}}\per\kilo\gram\of{soil}}} & {\unit{\gram\of{\ch{N}}\per\kilo\gram\of{soil}}} & {\unit{\gram\of{\ch{P}}\per\kilo\gram\of{soil}}} & & & & & {\unit{\gram\of{\ch{N}}\per\kilo\gram\of{soil}}} & {\unit{\gram\of{\ch{P}}\per\kilo\gram\of{soil}}} \\
+			\midrule
+			Brown & 17.23 & 1.05 & 6.13e-1 & ? & ? & ? & ? & 8.33e-3 & 1.27e-3 \\
+			Red & 19.13 & 1.10 & 5.99e-1 & ? & ? & ? & ? & 11.9e-3 & 1.83e-3 \\
+			Black & 22.46 & 1.37 & 7.00e-1 & ? & ? & ? & ? & 10.1e-3 & 1.19e-3 \\
+			\bottomrule
+		\end{tabular}
+		\begin{tablenotes}
+		\item[$\dagger$] \citet{razanamalala2023}
+		\item[$\ddagger$] \todowrittingpaul[inline,caption={Source
+			$\alpha^{labile}_{soil}$},prepend]{à définir} 
+		\item[$\S$] \todowrittingpaul[inline,caption={Source
+			C/N/P DOM},prepend]{à définir} 
+		\end{tablenotes}
+		\caption{Initial soil parameters for Madagascan soils.}%
+		\label{tab:soil_data}
+	\end{threeparttable}
+\end{sidewaystable}
+
+\subsubsection{Microbes}
+
+Parameters used to instantiate total quantities of microbes at the scale of the
+simulated soil are provided in \cref{tab:microbes_in_soil_data}. In addition,
+parameters required to define each O-F-M life strategy and instantiate the
+corresponding \emph{Microbe life cycle} submodel are provided in
+\cref{tab:life_strategies_data}.
+
+\begin{table}
+	\centering
+	\begin{threeparttable}
+		\begin{tabular}{lSSSSSS}
+			\toprule
+		& {$\frac{\ch{C}^{tot}_{mic}}{V_{soil}}$\tnote{$\dagger$}} &
+			{$\text{\CN{}}_{mic}$\tnote{$\ddagger$}} &
+			{$\text{\CP{}}_{mic}$\tnote{$\ddagger$}} & {$\alpha_O$\tnote{$\S$}} & {$\alpha_F$\tnote{$\S$}} & {$\alpha_M$\tnote{$\S$}}\\
+		\midrule
+			\textbf{Unit} & {\unit{\milli\gram\of{\ch{C}}\per\kilo\gram\of{soil}}} & & & & & \\
+		\midrule
+			Brown & 108 & 10 & 17 & 0.1 & 0.2 & 0.7 \\
+			Red & 112 & 10 & 17 & 0.1 & 0.2 & 0.7 \\
+			Black & 124 & 10 & 17 & 0.1 & 0.2 & 0.7 \\
+		\bottomrule
+		\end{tabular}
+		\begin{tablenotes}
+		\item[$\dagger$] \citet{razanamalala2023}
+		\item[$\ddagger$] \todowrittingpaul[inline,caption={Source
+			$\text{C:N}_{microbe}$, $\text{C:P}_{microbe}$},prepend]{Empirique,
+		à partir de l'expertise du laboratoire?}
+	\item[$\S$] \todowrittingpaul[inline,caption={Source
+		$\alpha_{O/F/M}$},prepend]{Arbitraire?}
+		\end{tablenotes}
+
+		\caption{%
+			Parameters used to initialise \emph{Microbe
+			populations} for different Madagascan soils.
+		}%
+		\label{tab:microbes_in_soil_data}
+	\end{threeparttable}
+\end{table}
+
+\begin{table}
+	\centering
+	\begin{threeparttable}
+		\begin{tabular}{lSSSSS}
+			\toprule
+		& {$T_{div}$\tnote{$\dagger$}} & {$\mu_{active,min}$\tnote{$\dagger$}} &
+			{$CUE$\tnote{$\dagger$}} & {$T_{sporulation}$\tnote{$\ddagger$}} &
+		{$T_{germination}$\tnote{$\ddagger$}}\\
+		\midrule
+			\textbf{Unit} & {hours} & & & {hours} & {hours} \\
+		\midrule
+			O & 1 & 0.002 & 0.7 & 10 & 1 \\
+			F & 24 & 0.018 & 0.3 & 10 & 1 \\
+			M & 368 & 1.0 & 0.5 & 10 & 1 \\
+		\bottomrule
+		\end{tabular}
+		\begin{tablenotes}
+		\item[$\dagger$] defined empirically from laboratory expertise.
+		\item[$\ddagger$] \citet{pandey2013}
+		\end{tablenotes}
+
+		\caption{%
+			Parameters used to represent each life strategy of \emph{Microbe
+			populations}.
+		}%
+		\label{tab:life_strategies_data}
+	\end{threeparttable}
+\end{table}
+
+\subsubsection{Fertilizers}
+
+\todowrittingpaul[inline,caption={Source fertilisants}]{
+	Spécifier la source des données d'entrée pour les fertilisants.
+}
+
+Experimental data about fertilizers properties can be described with parameters
+introduced in \cref{struct:fertilizer_init}, that corresponds to entries of
+\cref{tab:fertilizer_data} that can be used to instantiate default
+\emph{Fertilizers}. Labile OM corresponds to the sum of hemicellulose and
+cellulose ratios measured for each fertilizer. Recalcitrant OM corresponds to
+lignin ratios.
+
+\begin{sidewaystable}
+	\begin{tabularx}{\textwidth}{LSSSSSSSSS}
+		\toprule
+		 & $\alpha^{C}_{fert}$ & $\text{\CN{}}_{fert}$ &
+		$\text{\CP{}}_{fert}$ & $\alpha^{soluble}_{fert}$ &
+		$\alpha^{labile}_{fert}$ & $\alpha^{recal}_{fert}$ & $\alpha^{\ch{N}}_{fert}$ &
+		$\alpha^{\ch{P}}_{fert}$ & $\sigma_{fert}$\\
+		\midrule
+		\textbf{Unit} & {\unit{\percent}} &  &  & {\unit{\percent}} & {\unit{\percent}} &
+		{\unit{\percent}} & {\unit{\percent}} & {\unit{\percent}} &
+		{\unit[per-mode=symbol]{\kg\per\hectare}} \\
+		\midrule
+		Zebu horn & 46.0 & 2.97 & 390 & 3.95 & 13.9 & 82.2 & 0 & 0 & 500\\
+		Eucalyptus ashes & 6.35 & 132 & 1.62 & 43.2 & 36.0 & 20.1 & 0 & 0 & 500\\
+		Madagascan compost & 16.6 & 12.3 & 35.0 & 26.7 & 59.9 & 13.4 & 0 & 0 &
+		3000 \\
+		Medium worm compost & 23.1 & 13.5 & 61.4 & 22.8 & 58.8 & 18.3 & 0 & 0 &
+		3000\\
+		Traditional Itasy manure & 13.95 & 18.8 & 20.5 & 15.7 & 75.3 & 8.98 & 0
+								 & 0 & 3000\\
+		Enhanced manure & 21.41 & 11.5 & 72.4 & 31.1 & 53.0 & 15.9 & 0 & 0 & 3000\\
+		Poultry manure & 29.8 & 14.1 & 19.2 & 59.9 & 32.3 & 7.82 & 0 & 0 & 500\\
+		Pig manure & 28.5 & 12.0 & 26.2 & 61.9 & 30.1 & 8.06 & 0 & 0 & 3000\\
+		\midrule
+		Hyperfos & 0.340 & 9.14 & 0.0408 & 18.3 & 79.7 & 1.97 & 0 & 0 & 500 \\
+		Guanomad & 4.46 & 3.55 & 0.651 & 82.2 & 17.4 & 0.431 & 0 & 0 & 500 \\
+		NPK 11-22-16 & 0 & 0 & 0 & 0 & 0 & 0 & 11 & 22 & 100 \\
+		\bottomrule
+	\end{tabularx}
+	\caption{Values of parameters used as fertilizer input data. All data come
+	from \citet{bennaamane2020}.}%
+	\label{tab:fertilizer_data}
+\end{sidewaystable}
+
+\subsubsection{Plants}
+
+\todomodelpaul[inline,caption={Données plantes}]{Les données vont dépendre de
+	comment on gère la croissance des plantes, pas encore prise en compte ici.
+Il va falloir a minima un taux de croissance.}
+
+Experimental data about structural properties of plants are presented on
+\cref{tab:plants_input_data} and have been taken from a study of Madagascan
+agricultural practices~\cite{husson2009}. They can be used to instantiate
+predefined crops and associated plant growth models (\cref{sec:plant_growth}) in
+\cammisol{}. Detailed values for the straw and other useful part of the plant
+(grains, fruits, tubers\ldots) have been provided only for rice and corn. For
+other plants, values have been generalised to all the plant even if they were
+measured only for the useful part. When detailed values were provided, global
+$\mu^{\ch{N}}_{plant}$ and $\mu^{\ch{P}}_{plant}$ have been computed with the
+following method, considering the provided harvest index can also be interpreted
+as the ratio of the mass of the grains relative to the total biomass of the
+plant.
+\begin{align*}
+	\mu^{\ch{N}}_{plant} &= \mu^{\ch{N}}_{grain} \cdot HI + \mu^{\ch{N}}_{straw} \cdot (1 - HI)\\
+	\mu^{\ch{P}}_{plant} &= \mu^{\ch{P}}_{grain} \cdot HI + \mu^{\ch{P}}_{straw} \cdot (1 - HI)\\
+\end{align*}
+The formula is actually applicable for all plants, assuming that
+$\mu^{\ch{N}}_{grain} = \mu^{\ch{N}}_{straw}$ and $\mu^{\ch{P}}_{grain} =
+\mu^{\ch{P}}_{straw}$ for all other plants.
+
+\begin{table}
+	\centering
+	\begin{tabular}{lSSSl}
+		\toprule
+		 & $\mu^{\ch{N}}_{x}$ & $\mu^{\ch{P}}_{x}$ & $HI$ & $s_N$ \\
+		\midrule
+		\textbf{Unit} & {\unit[per-mode=symbol]{\kg\per\tonne}} &
+		{\unit[per-mode=symbol]{\kg\per\tonne}} &  {\unit{\percent}} & Ratio in
+		$[0, 1]$\\
+		\midrule
+		Peanut (grains) & 45 & 6 & 49 & 0 \\
+		Cabbage & 4 & 0.75 & 80 & 1 \\
+		Cotton (grains) & 22.5 & 7.5 & 33 & 1 \\
+		Beans (grains) & 37.5 & 5 & 33 & 0\\
+		Manioc (tubers) & 4.5 & 0.7 & 80 & 1 \\
+		Millet (grains) & 17.5 & 4 & 26 & 1 \\
+		Sweet potato (tubers) & 5 & 1 & 65 & 1\\
+		Potato (tubers) & 4.5 & 1.75 & 82 & 1 \\
+		Soy (grains) & 75 & 11 & 30 & 0 \\
+		Sorghum (grains) & 16.5 & 3.5 & 27 & 1\\
+		Tomato & 1.5 & 0.35 & 85 & 1\\
+		Rice (grains) & 16 & 3.5 & 44 & 1\\
+		Rice (straw) & 12.5 & 1.5 &  & 1\\
+		Corn (grains) & 20 & 3.5 & 42 & 1\\
+		Corn (straw) & 14 & 1.5 &  & 1\\
+		\bottomrule
+	\end{tabular}
+	\caption{Plants input data. See \cref{sec:plant_growth} for the meaning and
+		usage of each parameter. $x$ denotes the part of the plant for which
+		values were measured (denoted in parenthesis when relevant), as
+		$\mu^{N/P}_x$ does not necessarily corresponds to $\mu^{N/P}_{plant}$.
+		See text for detailed
+		explanations.\todomodelpaul[caption=$\mu^{C/N}_{plant}$ pour la
+	tomate,prepend,inline]{Valeur donnée pour le fruit ou pour la plante totale?}}%
+	\label{tab:plants_input_data}
+\end{table}
+
+\subsubsection{Minerals}
+
+\todowrittingpaul[inline,caption={Input Data minerals}]{
+	Tableaux décrivant le ou les types de minéraux considérés, et les valeurs
+	des paramètres associés (nombre et types de sites, constantes d'équilibre,
+	constantes électrostatiques\ldots).
+}
+
+
+\subsection{Model verification}
+
+\todowrittingtimothee[inline,caption={Bancs d'essai}]{
+	Présenter les vérifications réalisées : bilan de masse exact ; dépendance à la résolution (sol fractal
+	de test à 1, 2 et 3 niveaux) ; effet de la prédation et du DOM initial (bancs nématodes $\times$ DOM,
+	priming négatif observé) ; génération du sol (comparaison des méthodes, reproductibilité par la graine).
+}
+
+\section{Conclusion}
+
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{biblio}
+
+\end{document}

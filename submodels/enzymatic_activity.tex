@@ -1,0 +1,531 @@
+\documentclass[class=elsarticle,crop=false,float,tikz,review,authoryear]{standalone}
+
+\usepackage{../cammisol}
+
+\title{Enzymatic activity}
+
+\begin{document}
+
+\newcommand{\localsection}{\subsubsection}
+\onlyifstandalone{\renewcommand{\localsection}}{\section}
+\onlyifstandalone{\maketitle}
+\onlyifstandalone{\listoftodos{}}
+
+\todomodelpaul[caption={Ancien modèle enzymatique}, inline, prepend, nolist]{
+
+The quantity of each enzyme produced by a microbes population is defined as
+follows:
+\begin{align}
+	E_{labile} &= r_{L} \times C_{enzyme} \\
+	E_{recalcitrant} &= (1-r_{L}) \times C_{enzyme}\\
+	E_P &= \frac{C_{enzyme}}{C/P}\\\
+	E_N &= \frac{C_{enzyme}}{C/N}\
+\end{align}
+where $r_{L}$ is the rate of enzymes dedicated to the labile OM decomposition.
+\begin{align}
+	\Delta_{labile} &= E_{labile} * \alpha_{labile}\\
+	\Delta_{recalcitrant} &= E_{recalcitrant} * \alpha_{recalcitrant}\\
+	\Delta_P &= E_P * \alpha_P\\
+	\Delta_N &= E_N * \alpha_N
+\end{align}
+
+Inconvénients notables:
+\begin{itemize}
+	\item $C_{enzyme}$ défini, mais pas de $N_{enzyme}$ ou $P_{enzyme}$
+	\item L'activité des enzymes ne dépend pas du DAM ou de la composition de la
+		POM
+	\item $\Delta_P$ et $\Delta_N$ ne doivent pas plutôt dépendre des raports
+		C/N et C/P de l'OM décomposée? (Le C/N/P est extrait par ``bloc'')
+	\item $E_{recalcitrant}$ fixé même si labile en excès
+	\item Signification et valeur des $\alpha$?
+	\item N/P associé ni au labile ni au recalcitrant
+\end{itemize}
+}
+
+Enzyme production is a key concept of the microbes' metabolism. Extracellular
+enzymes are used to forage the available nutrients of the particular organic
+matter, to produce assimilable nutrients in the dissolve available matter.
+Intracellular enzymes are also used in the nutrient assimilation processes, but
+are not explicitly considered in the \cammisol{} model since they have no direct
+influence on the exchanges between microbes, the DAM and the
+POM.
+\todowrittingpaul[caption={Rôle des enzymes},inline]{Préciser le rôle des
+enzymes dans la vie du sol et des microbes.}
+
+\localsection{Introduction}
+
+\todowrittingpaul[caption={Ressource allocation theory}, prepend,
+inline]{Vérifier la validité du discours ci-dessous.}
+
+Microbes can produce a wide diversity of enzymes in order to establish various
+decomposition strategies. The quantity of each produced enzymes can be
+constitutive, or adapted to the current needs of the microbes and to the
+composition of the substrate (resource allocation theory), especially in the
+context of increasing N and P inputs due to human
+activities~\citep{schleuss2021}. Strategies implemented by microbes are very
+complex and hard to predict. For example, the study of \citet{chen2018} shows
+that high mineral N availability produces a decrease of the activity of
+\emph{glycine aminopeptidase}, an increase of the activity of \emph{urease} and
+no impact on the activity of \emph{leucine aminopeptidase} while all those
+enzymes have an N extraction function, so according to the resource allocation
+theory their activity should globally reduce following an increase of available
+N. This tend to show that the production of N extracting enzymes cannot be
+driven by a single parameter such as N availability, but also by other criteria
+such as C and P availability~\citep{schleuss2021} and the available chemical
+form of each of those nutrients.
+
+Such complexity is a strong motivation to implement a flexible enzymatic
+activity model to allow modelers to easily test and adapt different hypotheses.
+Considering the high diversity of microbes, enzymes and strategies, the main
+challenge consist in choosing a minimalist set of significant parameter to keep
+the model tractable. The YAS decomposition of microbes populations is already
+adapted to this principle. Then we propose to represent enzymes as aggregated
+\emph{enzyme families}, following a principle already used by the C-STABILITY
+model~\citep{sainte-marie2021} where enzymes are represented by their type of
+action (depolymerization in the context of C-STABILITY) on the substrate rather
+than by their chemical
+species\footnote{\textquote[\citep{sainte-marie2021}][]{e.g., combined action of
+endoglucanase, exoglucanase, betaglucosidase, etc., on cellulose will be
+reported as cellulolytic action}}.
+
+In this model, we consider the decomposition of a single POM compartment by a
+single microbes population. All the parameters used in the model are presented
+in \cref{tab:enzymatic_activity_parameters} and described in the next sections.
+
+\begin{table}
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}{lX}
+		\toprule
+		Parameter & Description \\
+		\midrule
+		$C_{labile}$, $N_{labile}$, $P_{labile}$ & Labile OM.\\
+		$C_{recal}$, $N_{recal}$, $P_{recal}$ & Recalcitrant OM.\\
+		$C_{DOM}$, $N_{DOM}$, $P_{DOM}$ & Dissolved organic matter.\\
+		$N_{DIM}$, $P_{DIM}$ & Dissolved inorganic matter.\\
+		$C_M$ & Active microbes structural C.\\
+		$\frac{C}{N}, \frac{N}{C}$ & C/N ratio required by the microbes
+		population.\\
+		$\frac{C}{P}, \frac{P}{C}$ & C/P ratio required by the microbes
+		population.\\
+		$\mu_{CN}$ & C:N ratio of amino acids.\\
+		$\alpha^P_{e_r}$ & Rate of P mineralized from the recalcitrant OM.\\
+		$\alpha^C_{e_P}$ & Rate of organic C sent to the DOM due to the \emph{P
+		production} action.\\
+		$\alpha^P_{e_P}$ & Rate of P mineralized by the \emph{P production}
+		action.\\
+		$\tau_{e,min}, e \in [e_r, e_C, e_N, e_P]$ & Constitutive activity rate
+		of each enzyme.\\
+		$\tau_{e,max}, e \in [e_r, e_C, e_N, e_P]$ & Maximum activity rate of
+		each enzyme.\\
+		\bottomrule
+	\end{tabularx}
+	\renewcommand{\arraystretch}{1.0}
+	\caption{Parameters of the enzymatic activity model.}%
+	\label{tab:enzymatic_activity_parameters}
+\end{table}
+
+\localsection{Enzymatic actions}
+
+While C-STABILITY is focused on C polymerization, we model C, N and P cycles. In
+consequence, we propose enzymatic actions represented on~\cref{fig:enzymes}.
+Contrary to the C-STABILITY model, our C distribution is not continuous but
+compartmental. The POM is thus divided in two compartments: \emph{recalcitrant
+OM} and \emph{labile OM}. The exact chemical composition of each compartment is
+assumed to be unknown. We can however state that the \emph{recalcitrant OM} is
+constituted by coarse and complex macromolecules such as lignin, in which
+smaller N and P based small molecules can eventually be trapped. In consequence,
+the fist enzyme action considered is the \emph{recalcitrant cleavage} action,
+that consists in breaking coarse recalcitrant C based molecules into labile
+molecules. Doing so, trapped \ch{N} and \ch{P} is released in the \emph{labile
+OM} in addition to \ch{C} according to the C:N and C:P ratios of the
+recalcitrant OM. In order to model the special action of \emph{phytases}, a
+small fraction $\alpha_{P}$ of the released P is directly sent to the DIM,
+modeling the first P extracted from phytic acid recalcitrant molecules, the rest
+of the molecule being released into the \emph{labile OM}. The rate of C
+decomposed from recalcitrant to labile OM, $\tau_{e_r}$, depends on the ability of
+each microbes population to decompose recalcitrant matter, grouping the action
+of exocleaving and endocleaving enzymes. The parameter $\alpha_P$ depends both
+on the ability of microbes populations to produce \emph{phytases}, but also on
+the phytic acid concentration in the recalcitrant OM, a parameter assumed
+unknown. Abstracting this complexity within a limited set of easily modifiable
+parameters such as $\tau_r$ and $\alpha_P$ is considered a good compromise for
+the design of the \cammisol{} model.
+
+The \emph{labile OM} is assumed to be constituted by a pool of proteins, glucose
+and carboxylic acids smaller than recalcitrant matter but too big to be
+assimilated,\todowrittingpaul[caption={Tailles des molécules labile et
+recalcitrantes},prepend]{à préciser.} in unknown proportions. Contrary to the
+recalcitrant matter, labile molecules are assumed to be independent, i.e.
+enzymes can target specific molecules that are not trapped in bigger ones. Three
+more types of actions can then be defined from labile OM to DAM:
+
+\todowrittingpaul[caption={Schémas},inline]{Faire des schémas illustrant
+chaque action? Un peu comme cet exemple pour C-STABILITY:
+
+\includegraphics[width=\linewidth]{fig/schemas_c_stability.png}
+}
+\begin{enumerate}
+	\item \emph{Amino acid production} ($\tau_{e_N}$): extract assimilable amino
+		acids. Represents the grouped action of aminopeptidases. The C:N ratio
+		$\mu_{CN}$ of the decomposed matter is fixed to \num{4} to be in the
+		order of the mean of the C:N ratio of the 22 amino acids. This parameter
+		might be adjusted to reflect possible distributions of amino acids.
+	\item \emph{Cellulolytic action} ($\tau_{e_C}$): extract ``pure'' C based
+		components, reducing the size of carboxylic acids.
+	\item \emph{P mineralisation} ($\tau_{e_P}$): extract of P into the DIM.
+		Represents the grouped action of phosphomonoesterases and
+		phosphodiesterases. While P is extracted from labile organic molecules,
+		a fraction $\alpha_{CP}$ of the products becomes small enough to be
+		assimilable and is extracted in the DOM.
+\end{enumerate}
+
+\todowrittingpaul[caption={Chitinase},inline]{Où prend on en compte l'action de
+la chitinase, si on la prend en compte?}
+
+\todowrittingpaul[caption={Activité enzymatique
+possible},prepend,inline]{Le modèle actuel implique qu'il est possible
+d'extraire la totalité du C labile avec l'action cellulolytic, en laissant le N
+et P sur place. Idée: imposer des ratios C:N et C:P minimum dans le DOM.}
+
+\begin{figure}
+	\centering
+	\includegraphics[width=\textwidth]{fig/enzymes.pdf}
+	\caption{Enzymatic actions.}
+	\label{fig:enzymes}
+\end{figure}
+
+Values of $\tau$ are expressed in gram of C decomposed by gram of active
+structural microbial C per day (\unit{g_C.g_M^{-1}.d^{-1}}). Following the
+resource allocation theory, we define the notion of \emph{enzymatic budget} that
+must be allocated to each type of enzyme for each microbes population. We define
+$x_r$, $x_N$, $x_C$ and $x_P$ and the solution set $X$ so that
+\begin{equation}
+	X = \{(x_{e_r}, x_{e_N}, x_{e_C}, x_{e_P}) \in [0, 1]^4, x_{e_r} + x_{e_N} +
+	x_{e_C} + x_{e_P} = 1\}
+\end{equation}
+
+For each type of enzymes $e$, a microbes populations is assigned with two values:
+\begin{itemize}
+	\item $\tau_{e,min}$: minimum activity rate of $e$. Represents the
+		constitutive production of $e$ by the microbes population.
+	\item $\tau_{e, max}$: maximum production of $e$, reached only when the
+		microbes population dedicate all its enzymatic budget to the production
+		of $e$.
+\end{itemize}
+
+Then, the activity rate of an enzyme $e$ according to the budget allocated to it
+can be computed as
+\begin{equation}
+	\tau_e = \tau_{e,min} + x_e \times (\tau_{e,max} - \tau_{e,min})
+\end{equation}
+
+Two factors should be considered when choosing $\tau_{e,max}$ values. The
+absolute values of each $\tau_{e,max}$ determines the overall capability of the
+microbes population to decompose organic matter. Then, the relative value of
+each $\tau_{e,max}$ determines the cost of $e$ compared to other enzymes. For
+example, $\tau_{e_r,max}=\qty{0.1}{g_C.g_M^{-1}.d^{-1}}$ and
+$\tau_{e_C,max}=\qty{1}{g_C.g_M^{-1}.d^{-1}}$ means that dedicating all the
+enzymatic budget to the \emph{recalcitrant cleavage} activity will produce an
+activity of \qty{0.1}{g_C.g_M^{-1}.d^{-1}}, while dedicating all the budget to
+the \emph{cellulolytic action} will produce an activity of
+\qty{1}{g_C.g_M^{-1}.d^{-1}}, so the cost of \emph{recalcitrant cleavage} is 10
+times bigger than the cost of the \emph{cellulolytic action}.
+
+\localsection{Decomposition}
+
+The quantity of each nutrient $n \in [\ch{C}, \ch{N}, \ch{P}]$ decomposed by
+each enzyme $e$ is noted $\Delta^n_{e, x}$ where $x$ is the current budget.
+Since each enzyme considered can only attack a single compartment (\emph{labile}
+or \emph{recalcitrant}), the origin of $n$ is implicit. For convenience, the
+notation $\Delta^n_e$ will be used when the value of $x$ does not need to be
+explicit. $x_e = 1$ might also be used as a value for $x$ to denote the single
+possible budget such that $x_e=1$ and $x_{e'}=0$ for all other enzymes. The
+quantities of decomposed nutrients is systematically computed from the quantity
+of \ch{C} targeted by the enzyme, i.e. $\Delta^C_e$, what is consistent with the
+fact that the decomposed matter is always carbon based.
+
+The OM decomposed by the \emph{recalcitrant cleavage} action can be computed as
+follows:
+\begin{align}
+	\Delta^C_{e_r} &= min(C_M \tau_{e_r}, C_{recal})\\
+	\Delta^N_{e_r} &= \Delta^C_{e_r} \frac{N_{recal}}{C_{recal}}\\
+	\Delta^P_{e_r} &= \Delta^C_{e_r} \frac{P_{recal}}{C_{recal}}
+\end{align}
+
+Computing the quantity of labile OM decomposed is more complex, since this
+compartment is simultaneously attacked by three types of enzymes. For each
+enzyme $e$, we introduce $\delta^C_{e}$ as the estimated quantity of C attacked
+by $e$ if $e$ is currently the only active enzyme.
+
+A maximum of $C_{labile}$ can be extracted by
+the \emph{cellulolytic action}:
+\begin{align}
+	\delta^C_{e_C} = min(C_M \tau_{e_C}, C_{labile})
+\end{align}
+
+For the \emph{amino acid production}, C or N might be limiting for the maximum
+CN quantity that can be decomposed. The limiting factor $\lambda$ is computed
+as:
+\begin{equation}
+	\lambda = \begin{cases}
+		min(1, C_{labile} / \gamma_C, N_{labile} / \gamma_N) &\text{if }
+		\tau_{e_C} > 0\\
+		0 &\text{if } \tau_{e_C} = 0
+	\end{cases}\label{eq:N_limiting_factor}
+\end{equation}
+where $\gamma_C = C_M \tau_{e_C}$ and $\gamma_N = \gamma_C / \alpha_{CN}$ are
+the maximum C/N quantities that might be decomposed if C and N are in excess.
+
+Then we have the following preliminary \emph{amino acid} decomposition
+estimation:
+\begin{equation}
+	\delta^C_{e_C} = \lambda\ \delta_C
+\end{equation}
+
+Finally, C targeted by the the \emph{P mineralization} can be defined as:
+\begin{equation}
+	\delta^C_{e_P} = min(C_M \tau_{e_P}, C_{labile})
+\end{equation}
+
+We now define $\beta_{e_i, e_j}$ that represents the fraction of C attacked by
+both $e_i$ and $e_j$ that is actually attacked by $e_i$.\footnote{According to
+\cref{eq:delta_e_C}, $\Delta_{e_C}=\beta_{e_C, e_N}C_{labile}$ when
+$\Delta'_{e_C}=\Delta'_{e_N}=C_{labile}$ and $\Delta'_{e_P}=0$.} Notice that
+$\beta_{e_j,e_i} = 1-\beta_{e_i,e_j}$. We can then define the actual
+$\Delta_{e_i,C}$ values:
+\begin{align}
+	\Delta^C_{e_C} &= \delta^C_{e_C} && - (1-\beta_{e_C,e_N}) &&
+	\frac{\delta^C_{e_C} \delta^C_{e_N}}{C_{labile}} && -
+	(1-\beta_{e_C,e_P}) && \frac{\delta^C_{e_C}
+	\delta^C_{e_P}}{C_{labile}}\label{eq:delta_e_C}\\
+	\Delta^C_{e_N} &= \delta^C_{e_N} && - \beta_{e_C,e_N} &&
+	\frac{\delta^C_{e_N}\delta^C_{e_C}}{C_{labile}} && - (1-\beta_{e_N,e_P}) &&
+	\frac{\delta^C_{e_N} \delta^C_{e_P}}{C_{labile}}\\
+	\Delta^C_{e_P} &= \delta^C_{e_P} && - \beta_{e_C,e_P} &&
+	\frac{\delta^C_{e_P}\delta^C_{e_C}}{C_{labile}} && - \beta_{e_N,e_P} &&
+	\frac{\delta^C_{e_P}\delta^C_{e_N}}{C_{labile}}
+\end{align}
+
+Then comes:
+\begin{align}
+	\Delta^N_{e_C} &= 0 & \Delta^N_{e_N} &= \Delta^C_{e_C} / \mu_{CN} &
+	\Delta^N_{e_P} &= 0\\
+	\Delta^P_{e_C} &= 0 & \Delta^P_{e_N} &= 0 & \Delta^P_{e_P} &= \Delta^C_{e_P}
+	\frac{P_{labile}}{C_{labile}}
+\end{align}
+
+All the exchanges between labile OM, recalcitrant OM and DAM can finally be
+computed using the following equations:
+\begin{align}
+	C'_{recal} &= C_{recal} - \Delta^C_{e_r}\label{eq:C_recal_diff}\\
+	N'_{recal} &= N_{recal} - \Delta^N_{e_r}\\
+	P'_{recal} &= P_{recal} - \Delta^P_{e_r}\\
+%
+	C'_{labile} &= C_{labile} + \Delta^C_{e_r} - \Delta^C_{e_C} - \Delta^C_{e_N}
+	- \alpha^C_{e_P} \Delta^C_{e_P}\\
+	N'_{labile} &= N_{labile} + \Delta^N_{e_r} - \Delta^N_{e_N}\\
+	P'_{labile} &= P_{labile} + (1-\alpha^P_{e_r})\Delta^P_{e_r} - (\alpha^P_{e_P} +
+	\alpha^C_{e_P} - \alpha^C_{e_P}\alpha^P_{e_P}) \Delta^P_{e_P}\\
+%
+	C'_{DOM} &= C_{DOM} + \Delta^C_{e_C} + \Delta^C_{e_N} + \alpha^C_{e_P}
+	\Delta^C_{e_P}\\
+	N'_{DOM} &= N_{DOM} + \Delta^N_{e_N}\\
+	P'_{DOM} &= P_{DOM} + \alpha^C_{e_P} (1 - \alpha^P_{e_P}) \Delta^P_{e_P}\\
+%
+	N'_{DIM} &= N_{DIM}\\
+	P'_{DIM} &= P_{DIM} + \alpha^P_{e_r} \Delta^P_{e_r} + \alpha^P_{e_P}
+	\Delta^P_{e_P}\label{eq:P_dim_diff}
+\end{align}
+
+\localsection{Optimization}
+
+\Crefrange{eq:C_recal_diff}{eq:P_dim_diff} can be used to estimate the new
+labile OM, recalcitrant OM, DOM and DIM compositions from an enzymatic budget.
+
+The budget can then be optimized so that those estimated compositions best fit
+the needs of the microbes populations, that can be expressed using numerical
+objectives. An objective might be defined as a function $f_i:X \rightarrow [0,
+1]$ and associated to a weight $\omega_i$. In order to normalize each objective
+so their values are comparable, it is convenient to define $\Delta^n_{max}$ as
+the maximum quantity of $n$ decomposed for any budget $x$. For example, it can
+be shown that:
+\begin{equation}
+	\Delta^{C_{labile}}_{max} = max(\Delta^C_{e_C,x_{e_C}=1},
+	\Delta^C_{e_N, x_{e_N}=1}, \alpha^C_{e_P} \Delta^C_{e_P,x_{e_P}=1})
+\end{equation}
+
+\begin{table}
+	\renewcommand{\arraystretch}{2.0}
+	\centering
+	\begin{tabular}{lc}
+		\toprule
+		\textbf{Objective} & \textbf{Normalized value}\\
+		\midrule
+		\emph{MaxLabileC} &$1 - \frac{\Delta^C_{e_C} + \Delta^C_{e_N} +
+		\alpha^C_{e_P} \Delta^C_{e_P}}{\Delta^{C_{labile}}_{max}}$\\
+		\emph{MaxRecalC} & $1-\frac{\Delta^C_{e_r}}{\Delta^{C_{recal}}_{max}}$\\
+		\emph{MaxN} & $1 - \frac{\Delta^N_{e_N}}{\Delta^{N_{labile}}_{max}}$\\
+		\emph{MaxP} & $1 - \frac{\alpha^P_{e_r} \Delta^P_{e_r} + (\alpha^P_{e_P} + \alpha^C_{e_P} -
+		\alpha^C_{e_P}\alpha^P_{e_P}) \Delta^P_{e_P}}{\Delta^{P_{labile}}_{max}}$\\
+		MaxCN & $1 - \frac{C}{N} min(\frac{N'_{DOM}+N'_{DIM}}{C'_{DOM}},
+		\frac{N}{C})$\\
+		MaxCP & $1 - \frac{C}{P} min(\frac{P'_{DOM}+P'_{DIM}}{C'_{DOM}},
+		\frac{P}{C})$\\
+		\bottomrule
+	\end{tabular}
+	\caption{Values of objectives considered in the enzymatic activity
+	optimization problem.}
+	\label{tab:enzymatic_activity_objectives}
+
+	\renewcommand{\arraystretch}{1.0}
+\end{table}
+
+\begin{enumerate}
+	\item \emph{MaxLabileC}: Maximizes the labile C decomposition.
+	\item \emph{MaxRecalC}: Maximizes the recalcitrant C decomposition.
+	\item \emph{MaxN}: Maximizes N decomposition.
+	\item \emph{MaxP}: Maximizes P decomposition.
+	\item \emph{MaxCN}: Minimizes the C/N ratio of available nutrients so that
+		it is at most equal to the target C/N ratio. The value of the objective
+		is minimized whenever the available C/N ratio is at most equal to the
+		target C/N ratio, since a smaller C/N ratio is assumed to be satisfying
+		for microbes population, while a bigger C/N ratio reflects a lack of
+		\ch{N} nutrients compared to the available \ch{C}.
+	\item \emph{MaxCP}: Analogous to \emph{MaxCN}.
+\end{enumerate}
+
+The consideration of those objectives reflects the complexity of microbes
+populations strategies, that must find compromises between all of them. For
+example, maximizing the labile C decomposition might contradict the \emph{MaxCN}
+and \emph{MaxCP} objectives because it increases the available C/N and C/P
+ratios. However, all those objectives are useful for the microbes populations,
+so the budget should be optimized as a \emph{multi-objective optimization
+problem}.
+
+To do so, any global and continuous optimization method might be used to
+minimize 
+\begin{equation}
+	f(x) = \sum(\omega_i f_i(x))^2
+\end{equation}
+
+Optimizing this single objective function with a classical simulated annealing
+algorithm has proved to yield satisfying results in our case although it would
+be worth studying possible improvements toward algorithms more adapted to
+multi-objective optimization problems~\citep{amine2019}.
+
+\localsection{Results}
+
+\todowrittingpaul[inline]{
+	Les expériences présentées ici ne sont qu'un échantillon parmi un espace de
+	possibilité infini. Voir si le choix est pertinent, où si d'autres cas
+	peuvent être intéressants à présenter.
+}
+
+Results of the model are presented in this section, to illustrate the consistent
+behavior of the model with YAS microbes populations. Cases presented here are
+voluntarily simplified edge cases, but it is important to consider that the
+model is designed to be applicable to cases where the POM and the DAM can have
+wide and unpredictable compositions.
+
+\todomodelpaul[inline]{Revoir les paramètres des stratégies.}
+
+\begin{table}
+	\centering
+	\begin{tabular}{cSSSS}
+		\toprule
+		Strategy & $\tau_{e_C, max}$ & $\tau_{e_N, max}$ & $\tau_{e_P, max}$ &
+		$\tau_{r, max}$\\
+		\midrule
+		Y & 0.15 & 0.1 & 0.1 & 0.0\\
+		A & 0.1 & 0.08 & 0.08 & 0.1\\
+		S & 0.08 & 0.05 & 0.05 & 0.02\\
+		\bottomrule
+	\end{tabular}
+	\caption{$\tau_{e,max}$ values for each microbes population strategy.}%
+	\label{tab:T_max}
+\end{table}
+
+The results of the first case are presented on \cref{fig:high_C_labile}. In this
+case, the DAM is completely empty, and $C_{labile}$ is set to a value that is
+significantly greater to the maximum C decomposition rate of each population
+(\cref{tab:T_max}). In consequence, $\tau_{e_C}$, $\tau_{e_N}$, and $\tau_{e_P}$
+are stable, as even for high $C/N$ rates the initial $\ch{N}_{labile}$ is still
+higher than the maximum \ch{N} decomposition. Since \ch{N} and \ch{P} are not
+limiting in this case, only $\tau_{e_N}$ and $\tau_{e_P}$ are used since it is
+always worth it to decompose \ch{N} and \ch{P} in addition to \ch{C} rather than
+only \ch{C} with $\tau_{e_C}$. The C/N ratio of the decomposed matter is very
+close to the fixed C/N ratio of amino acids (\qty{4.0} in the current study) as
+\ch{C} extracted from $\tau_{e_P}$ is negligible. The C/P ratio of the available
+matter is slightly above the required C/P ratio, as a compromise between the
+\emph{MaxCP} and \emph{MaxC}/\emph{MaxN} objectives. In any case, $\tau_{e_r}$
+is always null as decomposing recalcitrant matter would be uselessly costly
+while \qty{1}{g} of labile \ch{C} is available.
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{fig/CN_exploration_high_C_labile.pdf}
+	\caption{
+		Enzymatic activities for $C_{labile}=\qty{1}{g}$, $C_{dom}=0$,
+		$C_{recal}=\qty{1}{g}$.
+	}%
+	\label{fig:high_C_labile}
+\end{figure}
+
+The second case presented on \cref{fig:low_C_labile} is much more constrained,
+as labile \ch{C}/\ch{N}/\ch{P} are limited compared to the maximum enzymatic
+activities. Once $\ch{N}_{labile}$ becomes limiting (at $C/N\simeq10$),
+populations decrease their production of $\tau_{e_N}$, but keeps it high enough
+to maximize the extraction of $\ch{N}_{labile}$ and keep the available C/N ratio
+acceptable. The Y-Strategy reduces all its enzyme
+productions\footnote{Y-Strategy actually invests its budget into a negligible
+amount of possible $\tau_{e_r}$.} instead of producing $\tau_{e_C}$, in order to
+avoid an increasing available C/N imbalance. On the contrary, A and S
+strategists can invest into $\tau_{e_r}$ when the lack of $N_{labile}$ becomes
+critical, in order to decompose recalcitrant C/N/P and feed the final
+$N_{labile}$. The quantities of decomposed labile C/N/P and available C/N and
+C/P ratios are still optimized from the limited labile matter. Notice that by
+design, the recalcitrant matter decomposed into the labile deposit is not
+decomposable into the DAM until the next decomposition cycle, but is still
+represented in $N_{labile,final}$ for demonstration purposes.
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{fig/CN_exploration_low_C_labile.pdf}
+	\caption{
+		Enzymatic activities for $C_{labile}=\qty{0.1}{g}$, $C_{dom}=0$,
+		$C_{recal}=\qty{1}{g}$.
+	}%
+	\label{fig:low_C_labile}
+\end{figure}
+
+\begin{figure}
+	\includegraphics[width=\textwidth]{fig/CN_exploration_dom.pdf}
+	\caption{
+		Enzymatic activities for $C_{labile}=\qty{1}{g}$,
+		$\frac{C}{N}_{labile}=\frac{C}{N}_{microbes}=10$,
+		$\frac{C}{P}_{labile}=\frac{C}{P}_{microbes}=17$,
+		$C_{dom}=\qty{0.5}{g}$, $C_{recal}=\qty{1}{g}$.
+	}
+\end{figure}
+
+\begin{figure}
+	\centering
+	\begin{tikzpicture}
+		\fill[color=CSSYellow] (0, 1) rectangle (1, 2);
+		\fill[color=CSSGreen] (1, 2) rectangle (2, 3);
+		\fill[color=CSSGreen] (2, 1) rectangle (3, 2);
+		\fill[color=CSSBlack] (1, 0) rectangle (2, 1);
+		\draw[color=red,fill=CSSBlack,thick] (1, 1) rectangle (2, 2);
+
+		%\draw[color=red,thick] (1.4, 2.3) edge[->] (1.4, 1.7);
+		\draw[color=red,thick] (1.5, 2.3) edge[->] (1.5, 1.7);
+
+		\draw[color=red,thick] (1.7, 1.5) edge[<-] (2.3, 1.5);
+		%\draw[color=red,thick] (1.7, 1.6) edge[<-] (2.3, 1.6);
+	\end{tikzpicture}
+	\caption{Enzyme decomposition in a pore from two organic particles.}%
+	\label{fig:enzyme_decomposition}
+\end{figure}
+
+\onlyifstandalone{\bibliographystyle{elsarticle-harv}}
+\onlyifstandalone{\bibliography{../biblio}}
+
+\end{document}

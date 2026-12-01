@@ -1,0 +1,110 @@
+\ProvidesPackage{cammisol}
+
+\usepackage[colorinlistoftodos]{todonotes}
+\usepackage{hyperref}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{upgreek}%fixes a chemmacros warning
+\usepackage[minimal,modules={}]{chemmacros}
+\usepackage[noabbrev]{cleveref}
+\usepackage{siunitx}
+\DeclareSIUnit{\Tonne}{tonne}
+\usepackage{rotating}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{csquotes}
+\usepackage{amsthm}
+\usepackage{chemmacros}
+\usepackage{upgreek}
+\usepackage{tcolorbox}
+\usepackage{threeparttable}
+
+\usetikzlibrary{quotes}
+
+\definecolor{CSSYellow}{HTML}{FFFF00}
+\definecolor{CSSGreen}{HTML}{008000}
+\definecolor{CSSBlack}{HTML}{000000}
+
+\newcommand{\cammisol}{\textsc{cammisol}}
+
+\floatstyle{plaintop}
+\newfloat{structure}{tbph}{los}
+\floatname{structure}{Structure}
+\crefname{structure}{structure}{structures}
+
+\newfloat{entity}{tbph}{loi}
+\floatname{entity}{Entity}
+\crefname{entity}{entity}{entities}
+
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}%
+\newcommand{\struct}[3][]{
+	\medskip
+	\renewcommand{\arraystretch}{1.5}%
+	\begin{tabularx}{\textwidth}{llL}
+		\toprule
+		\textbf{State variable} & \textbf{Type} & \textbf{Description} \\
+		\midrule
+		#3
+		\bottomrule
+	\end{tabularx}
+	\renewcommand{\arraystretch}{1.0}%
+	\caption{#2.}\ifthenelse{\equal{#1}{}}{}{%
+		\label{#1}
+	}%
+}
+
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+
+% Separate lists of todos per author: the `tdolist` key selects the list file
+% (tdp = Paul, tdt = Timothée, tdo = default, for everyone else).
+\newcommand{\cammisol@todolist}{tdo}
+\define@key{todonotes}{tdolist}{\renewcommand{\cammisol@todolist}{#1}}
+\presetkeys{todonotes}{tdolist=tdo}{}
+\renewcommand{\@todonotes@addElementToListOfTodos}{%
+	\if@todonotes@colorinlistoftodos
+		\addcontentsline{\cammisol@todolist}{todo}{%
+			\fcolorbox{\@todonotes@currentbordercolor}%
+				{\@todonotes@currentbackgroundcolor}%
+				{\textcolor{\@todonotes@currentbackgroundcolor}{o}}%
+			\ \@todonotes@caption}%
+	\else
+		\addcontentsline{\cammisol@todolist}{todo}{\@todonotes@caption}%
+	\fi}
+\renewcommand{\listoftodos}[1][]{%
+	\section*{Todos de Paul}\@starttoc{tdp}%
+	\section*{Todos de Timothée}\@starttoc{tdt}%
+	\section*{Autres todos}\@starttoc{tdo}}
+
+\newcommand{\todomodel}[2][]{\todo[color=cyan,#1]{#2}}
+\newcommand{\todowritting}[2][]{\todo[color=lime,#1]{#2}}
+\newcommand{\todopaul}[2][]{\todo[nolist, author=Paul,#1]{#2}}
+\newcommand{\todomodelpaul}[2][]{\todomodel[tdolist=tdp,author=Paul,#1]{#2}}
+\newcommand{\todowrittingpaul}[2][]{\todowritting[tdolist=tdp,author=Paul,#1]{#2}}
+\newcommand{\todomodelnico}[2][]{\todomodel[author=Nico,#1]{#2}}
+\newcommand{\todowrittingnico}[2][]{\todowritting[author=Nico,#1]{#2}}
+\newcommand{\todonico}[2][]{\todo[nolist, author=Nico,#1]{#2}}
+
+% Timothée's todos (orange = model, violet = writing).
+\definecolor{TodoOrange}{HTML}{FFB347}
+\definecolor{TodoViolet}{HTML}{C9A0FF}
+\newcommand{\todotimothee}[2][]{\todo[nolist, author=Timothée,#1]{#2}}
+\newcommand{\todomodeltimothee}[2][]{\todomodel[color=TodoOrange,tdolist=tdt,author=Timothée,#1]{#2}}
+\newcommand{\todowrittingtimothee}[2][]{\todowritting[color=TodoViolet,tdolist=tdt,author=Timothée,#1]{#2}}
+
+% Removes parenthesis from the default <cite> based commands (such as
+% \textquote) since \citep is used for the citation.
+\renewcommand*{\mkcitation}[1]{\ #1}
+
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\CN}{\ch{C}:\ch{N}}
+\newcommand{\CNmicrobes}{$\text{\CN{}}_{mic}$}
+\newcommand{\CP}{\ch{C}:\ch{P}}
+\newcommand{\CPmicrobes}{$\text{\CP{}}_{mic}$}
