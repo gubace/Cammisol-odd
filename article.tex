@@ -268,18 +268,9 @@ depending on the nature of the organic matter. The environment of the
 soil surface: \emph{Organic particles}, \emph{Mineral particles}, and \emph{Pore
 particles}, organised in a grid representing a soil surface, as represented on
 \cref{fig:grid}. The surface actually represents a soil volume of height $H$,
-parameter of the model. Future developments of the model plan to simulate
+parameter of the model. The model plan to simulate
 volumes of soil as sparse \emph{hotspots}, where the main part of the global
-activity of the soil is concentrated~\citep{kuzyakov2015}.\todowrittingtimothee[inline,caption={Structure du sol : de la grille 2D à l'APSF 3D}]{
-	Réécrire ce paragraphe : le code n'utilise plus une grille 2D représentant une surface de hauteur $H$,
-	mais un cube 3D de côté $L$ (cible \qty{20}{\cm}) structuré selon l'approche APSF, décrite dans les
-	paragraphes ci-dessous. Garder l'idée des \emph{hotspots} (déploiement fin seulement là où c'est utile).
-	Corriger le nom : APSF = \emph{Agent Pore Solid Fractal}, et non \emph{Arborescent Porous Solid Fractal}.
-	Ajouter à \texttt{biblio.bib} Marilleau et al. (2008) pour l'APSF et Perrier et al. pour le modèle PSF,
-	en plus de \citet{blanchart2009} (SWORM).
-} The granularity of
-the soil is planned to be represented using an Arborescent Porous Solid Fractal
-(APSF) structure~\citep{blanchart2009}.
+activity of the soil is concentrated~\citep{kuzyakov2015}. The granularity of the soil will be represented using an Arborescent Porous Solid Fractal (APSF) structure~\citep{blanchart2009}.
 
 
 
@@ -290,19 +281,56 @@ the soil is planned to be represented using an Arborescent Porous Solid Fractal
 \end{figure}
 
 \todowrittingtimothee[inline,caption={Figure de l'environnement}]{
-	Remplacer \cref{fig:grid} (grille 2D) par une figure de l'APSF 3D : canevas de chaque niveau et emboîtement
-	des niveaux. Possibilité : captures des fenêtres ``Canevas'' et ``Loupe'' de \texttt{bench/soil\_factory.gaml}.
+	Remplacer \cref{fig:grid} par une figure de l'APSF 3D : canevas de chaque niveau et emboîtement
+	des niveaux. \texttt{bench/soil\_factory.gaml}.
 }
 
 \paragraph{APSF representation of the soil}
-\todowrittingtimothee[inline,caption={Principe de l'APSF}]{
-	Décrire globalement, sans détailler SWORM (cité) : le cube de sol est découpé en un canevas de
-	$n \times n \times n$ cellules ; chaque cellule est un pore, une particule organique, une particule
-	minérale, ou une cellule \emph{décomposable}, elle-même découpée selon le canevas du niveau suivant.
-	Un seul canevas par niveau : toutes les cellules décomposables d'un niveau sont des copies du même
-	canevas. Les \emph{Pore}, \emph{Organic} et \emph{Mineral particles} ne sont créées que pour les cellules
-	pore, organique et minérale ; chacune a une taille $s$ (côté de la cellule) et un volume $s^3$.
+%\todowrittingtimothee[inline,caption={Principe de l'APSF}]{
+%	Décrire globalement, sans détailler SWORM (cité) : le cube de sol est découpé en un canevas de
+%	$n \times n \times n$ cellules ; chaque cellule est un pore, une particule organique, une particule
+%	minérale, ou une cellule \emph{décomposable}, elle-même découpée selon le canevas du niveau suivant.
+%	Un seul canevas par niveau : toutes les cellules décomposables d'un niveau sont des copies du même
+%	canevas. Les \emph{Pore}, \emph{Organic} et \emph{Mineral particles} ne sont créées que pour les cellules
+%	pore, organique et minérale ; chacune a une taille $s$ (côté de la cellule) et un volume $s^3$.
+%}
+
+
+The soil is represented as a cube of side $L$, structured according to the
+Agent Pore Solid Fractal (APSF) approach~\citep{marilleau2008}, already used in
+the SWORM model~\citep{blanchart2009}. The APSF adapts to multi-agent
+simulation the Pore Solid Fractal (PSF) model of soil structure~\citep{perrier1999},
+in which a soil is described as a multi-scale arrangement of pore, solid and
+fractal cells. The cube is divided into a \emph{canvas} of $n \times n \times n$
+cubic cells. Each cell is either a \emph{pore} cell, an \emph{organic} cell, a
+\emph{mineral} cell, or a \emph{decomposable} cell. Pore, organic and mineral
+cells are homogeneous and are not divided further. A decomposable cell
+represents a heterogeneous sub-volume: it is itself divided into
+$n \times n \times n$ smaller cells, arranged according to the canvas of the
+next level. Cells of the root canvas belong to level~1, so that a cell of
+level~$\ell$ has a side
+\begin{equation}
+	s_\ell = \frac{L}{n^{\ell}}.
+\end{equation}
+Canvases are organised in a tree. In the general APSF approach, several
+canvases can be defined at the same level to represent spatial heterogeneity,
+and a canvas can contain itself, which allows a theoretically unlimited fractal
+decomposition~\citep{marilleau2008}. In the current version of \cammisol{}, a
+single canvas is defined for each level: all the decomposable cells of a given
+level are identical copies of the same canvas, so that the structure of the
+soil varies from one level to another, but not within a level.
+\todowrittingtimothee[inline,caption={Génération du sol (résumé)}]{
+	Est ce que a terme on veut ca ou, des canvas differents ?
 }
+
+Only pore, organic and mineral cells are represented as \cammisol{} entities,
+respectively \emph{Pore particles} (\cref{entity:pore_particle}),
+\emph{Organic particles} (\cref{entity:organic_particle}) and
+\emph{Mineral particles} (\cref{entity:mineral_particle}). Each of them has a
+size $s$, the side of its cell (in \unit{\m}), and a volume $s^3$. Decomposable
+cells are not \cammisol{} entities \todowrittingtimothee[caption={Decomposable dans cammisol}]{Pour le moment, mais cela va changer.}: their content is represented by the
+particles of the following levels.
+
 
 \paragraph{Levels and particle size classes}
 \todowrittingtimothee[inline,caption={Niveaux et classes granulométriques}]{
@@ -316,9 +344,7 @@ the soil is planned to be represented using an Arborescent Porous Solid Fractal
 
 \paragraph{Soil generation}
 \todowrittingtimothee[inline,caption={Génération du sol (résumé)}]{
-	Résumer les deux façons d'obtenir le sol, détaillées en \cref{sec:soil_generation} : (1) canevas fixes
-	lus dans un fichier JSON (sols de test) ; (2) génération à partir de la granulométrie et de la densité
-	apparente (SoilFactory, construction sous contrainte).
+	génération à partir de la granulométrie et de la densité apparente (SoilFactory, construction sous contrainte).
 }
 
 \paragraph{Deployment depth and neighbourhood}
@@ -353,7 +379,7 @@ distinguer la cellulose recal et la cellulose labile.}
 \begin{entity}
 	\struct[entity:organic_particle]{Organic particle}{
 		$\ch{C}_{labile}$, $\ch{N}_{labile}$, $\ch{P}_{labile}$ & Quantity & Labile organic matter.\\
-		$\ch{C}_{labile}$, $\ch{N}_{labile}$, $\ch{P}_{labile}$ & Quantity & Recalcitrant organic matter.\\
+		$\ch{C}_{Recalcitrant}$, $\ch{N}_{Recalcitrant}$, $\ch{P}_{Recalcitrant}$ & Quantity & Recalcitrant organic matter.\\
 	}
 \end{entity}
 
@@ -378,7 +404,7 @@ pore solution is included for future extensions, but currently unused.
 \end{entity}
 
 \todomodeltimothee[inline,caption={pH des pores}]{
-	Le \pH{} n'existe pas dans le code actuel des pores : l'ajouter, ou le retirer de la table.
+	Le \pH{} n'existe pas dans le code actuel des pores : l'ajouter il sera utilisé dans PRIMO
 }
 
 \emph{Mineral particles} (\cref{entity:mineral_particle}) represent clays and
@@ -398,8 +424,8 @@ extensions, but adsorption is not yet included in the model.
 
 \todomodeltimothee[inline,caption={Particules minérales dans le code}]{
 	Dans le code, une particule minérale n'a qu'une taille et des quantités de N et de P inutilisées :
-	MAOM, MAIM et sites d'adsorption ne sont pas implémentés. Indiquer dans le texte que ces variables sont
-	prévues, ou les retirer de la table (lien avec \cref{sec:mineral_adsorption}).
+	MAOM, MAIM et sites d'adsorption ne sont pas implémentés. Ces grandeurs seront utilisés dans le sous modele PRIMO
+	mais il faudra peut etre la modifier.
 }
 
 In addition to the POM, the SOM is distributed within two deposits that contains
@@ -694,7 +720,7 @@ randomized at each time step.
 						(\cref{sec:microbes}).
 					\item Metabolism of all \emph{Nematodes}. (\cref{sec:nematodes})
 					\item \emph{Mineral adsorption} on all
-						\emph{Pore}/\emph{Mineral} interfaces.
+						\emph{Pore}/\emph{Mineral} interfaces. (PRIMO)
 						(\cref{sec:mineral_adsorption})
 					\item \emph{Growth} of \emph{Plants}. (\cref{sec:plant_growth})
 				\end{enumerate}
@@ -912,14 +938,14 @@ The location of \emph{Nematodes} is initialized uniformly among all \emph{Pore
 particles}. The probability for a \emph{Nematode} to move to an adjacent
 \emph{Pore particle} is also uniform.
 
-\todomodelpaul[inline,caption={Où parler de ce qu'il se passe si un \emph{Pore}
+\todotimothee[inline,caption={Où parler de ce qu'il se passe si un \emph{Pore}
 n'est accessible par aucun \emph{Nématode}?}]{Où parler de ce qu'il se passe si un \emph{Pore}
 n'est accessible par aucun \emph{Nématode}?}
 \todotimothee[inline]{Éléments de réponse : le code définit une taille minimale de pore accessible aux
 nématodes (0 par défaut). Les pores trop petits ou isolés ne sont jamais visités, et leurs populations ne
 subissent pas de prédation.}
 
-\todowrittingpaul[inline,caption={Stochasticité liée aux vers de terre}]{
+\todowrittingtimothee[inline,caption={Stochasticité liée aux vers de terre}]{
 	Si on modélise le changement de structure du sol (action des vers) par de
 	l'aléatoire, il faut le décrire ici.
 }
@@ -984,7 +1010,9 @@ modelling techniques.
 \todomodelpaul[inline,caption={Code initialisation CAMMISOL}]{Faire tout le
 process d'initialisation dans \texttt{cammisol.gaml}, et citer le code.}
 \todotimothee[inline]{Éléments de réponse : l'initialisation est aujourd'hui répartie entre
-\texttt{environment/new\_grid.gaml} (sol, POM, DOM, DIM) et \texttt{cammisol.gaml} (microbes, nématodes).}
+\texttt{environment/new\_grid.gaml} (sol, POM, DOM, DIM) et \texttt{cammisol.gaml} (microbes, nématodes).
+Peut etre on pourrait tout centraliser au meme endroit.
+}
 
 The previous entities are convenient to describe the evolution of the system
 along time from an algorithmic point of view, but local state variables (e.g.
